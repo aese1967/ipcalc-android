@@ -53,6 +53,10 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Base de fabricantes (MAC)
+        continue-on-error: true
+        run: curl -fsSL --retry 3 -o desktop/src/main/resources/manuf.txt https://www.wireshark.org/download/automated/data/manuf
+
       - name: Pruebas
         run: ./gradlew --no-daemon :desktop:test
 
@@ -63,9 +67,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item desktop/build/compose/binaries/main/exe/*.exe out/IPCalcRed-Setup.exe
-          Copy-Item desktop/build/compose/binaries/main/msi/*.msi out/IPCalcRed.msi
-          Compress-Archive -Path desktop/build/compose/binaries/main/app/IPCalcRed -DestinationPath out/IPCalcRed-portable-windows.zip
+          Copy-Item desktop/build/compose/binaries/main/exe/*.exe out/IpCalc-Southdevs-Setup.exe
+          Copy-Item desktop/build/compose/binaries/main/msi/*.msi out/IpCalc-Southdevs.msi
+          Compress-Archive -Path "desktop/build/compose/binaries/main/app/IpCalc by Southdevs" -DestinationPath out/IpCalc-Southdevs-portable.zip
 
       - uses: actions/upload-artifact@v4
         with:
@@ -92,11 +96,11 @@ jobs:
             Compilado automáticamente desde ${{ github.sha }}.
 
             - **IPCalcRed.apk**: app Android (instalar en el móvil).
-            - **IPCalcRed-Setup.exe**: instalador para Windows.
-            - **IPCalcRed-portable-windows.zip**: versión portable, descomprimir y ejecutar IPCalcRed.exe.
-            - **IPCalcRed.msi**: instalador MSI alternativo.
+            - **IpCalc-Southdevs-Setup.exe**: instalador de IpCalc by Southdevs para Windows (requiere Npcap para "Buscar equipos": https://npcap.com).
+            - **IpCalc-Southdevs-portable.zip**: versión portable, descomprimir y ejecutar "IpCalc by Southdevs.exe".
+            - **IpCalc-Southdevs.msi**: instalador MSI alternativo.
           files: |
             dist/IPCalcRed.apk
-            dist/IPCalcRed-Setup.exe
-            dist/IPCalcRed.msi
-            dist/IPCalcRed-portable-windows.zip
+            dist/IpCalc-Southdevs-Setup.exe
+            dist/IpCalc-Southdevs.msi
+            dist/IpCalc-Southdevs-portable.zip

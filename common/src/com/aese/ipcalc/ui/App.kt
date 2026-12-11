@@ -34,6 +34,17 @@ import kotlinx.coroutines.launch
 
 private data class Tab(val title: String, val label: String, val icon: ImageVector)
 
+/** Acciones de navegación que pueden usar las pestañas extra de cada plataforma. */
+class AppNav(val openPorts: (String) -> Unit, val openCalc: (String) -> Unit, val openTab: (String) -> Unit)
+
+/** Pestaña adicional propia de una plataforma (por ejemplo, la detección en capa 2 de Windows). */
+class ExtraTab(
+    val title: String,
+    val label: String,
+    val icon: ImageVector,
+    val content: @Composable (AppNav) -> Unit,
+)
+
 private val tabs = listOf(
     Tab("Calculadora IPv4", "IPv4", Icons.Filled.Calculate),
     Tab("Calculadora IPv6", "IPv6", Icons.Filled.Language),
@@ -42,9 +53,18 @@ private val tabs = listOf(
     Tab("Herramientas", "Herram.", Icons.Filled.Build),
 )
 
+private const val TOOLS = 4
+private const val CALC = 0
+
+/**
+ * [extraFirst] se muestran antes de las pestañas comunes (la primera es la inicial),
+ * [extraLast] después.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App(controller: NetworkController) {
+fun App(controller: NetworkController, extraFirst: List<ExtraTab> = emptyList(), extraLast: List<ExtraTab> = emptyList()) {
+    val shift = extraFirst.size
+    val all: List<Tab> = extraFirst.map { Tab(it.title, it.label, it.icon) } + tabs + extraLast.map { Tab(it.title, it.label, it.icon) }
     var tab by rememberSaveable { mutableStateOf(0) }
     var toolsHost by rememberSaveable { mutableStateOf<String?>(null) }
     var calcInput by rememberSaveable { mutableStateOf<String?>(null) }
@@ -56,14 +76,21 @@ fun App(controller: NetworkController) {
             snackbar.showSnackbar(msg)
         }
     }
+    val nav = remember(shift) {
+        AppNav(
+            openPorts = { ip -> toolsHost = ip; tab = shift + TOOLS },
+            openCalc = { cidr -> calcInput = cidr; tab = shift + CALC },
+            openTab = { title -> all.indexOfFirst { it.title == title }.takeIf { it >= 0 }?.let { tab = it } },
+        )
+    }
 
     CompositionLocalProvider(LocalNotify provides notify) {
         Scaffold(
-            topBar = { TopAppBar(title = { Text(tabs[tab].title) }) },
+            topBar = { TopAppBar(title = { Text(all[tab].title) }) },
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 NavigationBar {
-                    tabs.forEachIndexed { i, t ->
+                    all.forEachIndexed { i, t ->
                         NavigationBarItem(
                             selected = tab == i,
                             onClick = { tab = i },
@@ -75,16 +102,20 @@ fun App(controller: NetworkController) {
             },
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
-                when (tab) {
-                    0 -> key(calcInput) { Ipv4Screen(calcInput) }
-                    1 -> Ipv6Screen()
-                    2 -> SubnetScreen()
-                    3 -> ScannerScreen(
-                        controller,
-                        onOpenPorts = { ip -> toolsHost = ip; tab = 4 },
-                        onCalc = { cidr -> calcInput = cidr; tab = 0 },
-                    )
-                    else -> ToolsScreen(controller, toolsHost) { toolsHost = null }
+                when {
+                    tab < shift -> extraFirst[tab].content(nav)
+                    tab >= shift + tabs.size -> extraLast[tab - shift - tabs.size].content(nav)
+                    else -> when (tab - shift) {
+                        0 -> key(calcInput) { Ipv4Screen(calcInput) }
+                        1 -> Ipv6Screen()
+                        2 -> SubnetScreen()
+                        3 -> ScannerScreen(
+                            controller,
+                            onOpenPorts = nav.openPorts,
+                            onCalc = nav.openCalc,
+                        )
+                        else -> ToolsScreen(controller, toolsHost) { toolsHost = null }
+                    }
                 }
             }
         }
