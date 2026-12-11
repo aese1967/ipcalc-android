@@ -15,7 +15,11 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.aese.ipcalc.scan.NetworkController
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.TravelExplore
 import com.aese.ipcalc.ui.App
+import com.aese.ipcalc.ui.ExtraTab
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,21 +44,36 @@ private fun DesktopTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
 }
 
+private const val HELP_TITLE = "Ayuda"
+
 fun main() = application {
     val scope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
-    val controller = remember { NetworkController(DesktopPlatform(), scope) }
+    val platform = remember { DesktopPlatform() }
+    val controller = remember { NetworkController(platform, scope) }
+    val deep = remember {
+        DeepScanController(scope) { runCatching { platform.readLocal()?.ipv4?.let { com.aese.ipcalc.core.Ipv4.format(it.address) } }.getOrNull() }
+    }
+    val first = remember {
+        listOf(ExtraTab("Buscar todos los equipos", "Buscar", Icons.Filled.TravelExplore) { nav ->
+            DeepScanScreen(deep, nav, onHelp = { nav.openTab(HELP_TITLE) })
+        })
+    }
+    val last = remember {
+        listOf(ExtraTab(HELP_TITLE, "Ayuda", Icons.AutoMirrored.Filled.HelpOutline) { HelpScreen() })
+    }
     DisposableEffect(Unit) {
         onDispose {
+            deep.dispose()
             controller.dispose()
             scope.cancel()
         }
     }
     Window(
         onCloseRequest = ::exitApplication,
-        title = "IPCalc Red",
+        title = APP_NAME,
         icon = painterResource("icon.png"),
-        state = rememberWindowState(size = DpSize(520.dp, 860.dp)),
+        state = rememberWindowState(size = DpSize(760.dp, 900.dp)),
     ) {
-        DesktopTheme { App(controller) }
+        DesktopTheme { App(controller, extraFirst = first, extraLast = last) }
     }
 }

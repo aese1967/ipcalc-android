@@ -1,0 +1,139 @@
+package com.aese.ipcalc.desktop
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.aese.ipcalc.desktop.l2.Pcap
+import com.aese.ipcalc.ui.SectionCard
+
+const val APP_NAME = "IpCalc by Southdevs"
+const val APP_VERSION = "2.0.0"
+
+private class HelpSection(val title: String, val paragraphs: List<String>)
+
+private val help = listOf(
+    HelpSection(
+        "¿Para qué sirve?",
+        listOf(
+            "IpCalc encuentra los equipos conectados a tu red (cámaras, routers, impresoras, PLC, switches, PCs…) " +
+                "aunque estén configurados en otra red. Por ejemplo: tu PC tiene 192.168.1.20 y la cámara viene de " +
+                "fábrica con 192.168.0.64 o 172.16.10.50. Un escáner normal no la ve; IpCalc sí.",
+            "Además trae calculadora IPv4/IPv6, subredes, escáner de puertos, ping y otras herramientas en las pestañas de abajo.",
+        ),
+    ),
+    HelpSection(
+        "Antes de empezar (solo la primera vez)",
+        listOf(
+            "1. Instala Npcap: en la pestaña \"Buscar equipos\" pulsa \"Descargar Npcap\", baja el instalador y ejecútalo " +
+                "dejando las opciones como vienen. Es gratis y lo usa también Wireshark.",
+            "2. Si Windows pregunta por el Firewall, pulsa \"Permitir\".",
+            "3. Conecta el equipo que buscas a la misma red que el PC: al mismo switch, al mismo router o directo " +
+                "con un cable al PC. Si está detrás de otro router no se puede ver (el router lo separa).",
+        ),
+    ),
+    HelpSection(
+        "Buscar equipos paso a paso",
+        listOf(
+            "1. Abre la pestaña \"Buscar equipos\".",
+            "2. En \"Tarjeta de red\" deja la que aparece (o elige la del cable si usas uno).",
+            "3. Deja la búsqueda \"Rápida\" y pulsa el botón verde \"Buscar todos los equipos\".",
+            "4. Espera. Los equipos van apareciendo solos. Los de otra red salen en otro color con la etiqueta \"OTRA SUBRED\".",
+            "5. Cuando termine el barrido, la app sigue escuchando: si enciendes o reinicias un equipo en ese momento, " +
+                "aparecerá también (los equipos \"se presentan\" al arrancar). Pulsa \"Detener\" cuando quieras.",
+            "Si no aparece: prueba \"A fondo\", o activa \"Preguntar dos veces\" en Opciones avanzadas, " +
+                "o desenchufa y vuelve a enchufar el equipo mientras la app escucha.",
+        ),
+    ),
+    HelpSection(
+        "Entender los resultados",
+        listOf(
+            "IP: la dirección del equipo. Si tiene varias, se muestran todas.",
+            "MAC y fabricante: la \"matrícula\" de la tarjeta de red y quién la fabricó (Hikvision, TP-Link, Cisco…). " +
+                "Te ayuda a saber qué aparato es.",
+            "OTRA SUBRED: el equipo está en tu cable pero con una IP de otra red. Para entrar en él usa \"Conectarme a este equipo\".",
+            "Su red probable / su puerta de enlace: la app ve a quién intenta hablar el equipo y deduce su configuración.",
+            "Router / puerta de enlace: equipo que reparte IPs (DHCP) o al que otros consultan para salir.",
+            "Conflicto de IP: dos equipos con la misma IP. Causa cortes; cambia la IP de uno.",
+            "Detectado por: cómo se descubrió (ARP, DHCP, mDNS, NetBIOS, LLDP, CDP…). Da igual cuál, todos son fiables.",
+        ),
+    ),
+    HelpSection(
+        "Entrar a un equipo de otra subred",
+        listOf(
+            "Pulsa \"Conectarme a este equipo\". Windows pedirá permiso de administrador (pulsa Sí). La app añade a tu PC " +
+                "una IP extra de la red de ese equipo (por ejemplo 192.168.0.250) sin quitarte la tuya, así sigues con internet.",
+            "Después pulsa \"Abrir en navegador\" para ver su página de configuración, o \"Ver puertos\" para saber qué servicios tiene.",
+            "Esa IP extra se borra al reiniciar el PC, o antes con \"Quitar\" en la tarjeta \"IPs temporales\".",
+            "Si el botón da error, hazlo a mano: Configuración de Windows › Red e Internet › Ethernet › Asignación de IP › " +
+                "Editar › Manual › IPv4, y pon una IP libre de esa red (ej. 192.168.0.250, máscara 255.255.255.0). " +
+                "Recuerda volver a \"Automático (DHCP)\" al terminar.",
+        ),
+    ),
+    HelpSection(
+        "Tipos de búsqueda",
+        listOf(
+            "Rápida (unos 2 min): todas las 192.168.x.x, toda la 10.0.x.x y las direcciones típicas (.1, .254, .100, .64…) " +
+                "de 10.x.x.x y 172.16-31.x.x. Encuentra casi todo.",
+            "A fondo (unos 8 min): además recorre completa la red 172.16.0.0/12.",
+            "Solo escuchar: no envía nada, solo apunta a los equipos que hablan solos. Útil en redes delicadas.",
+            "Mis rangos: escribe tú las redes, por ejemplo 10.20.0.0/16, 192.168.50.1-192.168.50.100 o una IP suelta.",
+            "En todos los casos, si aparece un equipo de una red nueva, la app revisa entera esa red para encontrar a sus vecinos.",
+        ),
+    ),
+    HelpSection(
+        "Problemas frecuentes",
+        listOf(
+            "\"Falta instalar Npcap\": instálalo y pulsa \"Ya lo instalé\". Si sigue igual, reinicia el PC.",
+            "\"Sin permiso para usar la tarjeta\": Npcap se instaló solo para administradores. Abre IpCalc con clic derecho › " +
+                "Ejecutar como administrador, o reinstala Npcap sin marcar \"Restrict Npcap driver's access to Administrators only\".",
+            "No aparece nada en Wi-Fi: algunos routers Wi-Fi aíslan a los clientes. Usa cable si puedes y baja la velocidad a 1000.",
+            "Aparece un equipo con muchísimas IPs: es un router que contesta por otros (proxy ARP). Es normal.",
+            "La búsqueda genera tráfico de difusión en la red. En redes de producción sensibles usa \"Solo escuchar\" o pide permiso al responsable.",
+        ),
+    ),
+)
+
+@Composable
+fun HelpScreen() {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            SectionCard(APP_NAME) {
+                Text("Versión $APP_VERSION", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "Npcap: " + (Pcap.version() ?: "no instalado"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { openInBrowser(Pcap.NPCAP_URL) }) { Text("Descargar Npcap") }
+                }
+            }
+        }
+        help.forEach { s ->
+            item {
+                SectionCard(s.title) {
+                    s.paragraphs.forEach { p ->
+                        Text(
+                            p,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (p.endsWith(":")) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

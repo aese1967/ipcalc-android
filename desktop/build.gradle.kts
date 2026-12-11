@@ -16,6 +16,8 @@ dependencies {
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0")
+    // Acceso a Npcap (wpcap.dll) para capturar y enviar tramas en capa 2
+    implementation("net.java.dev.jna:jna:5.15.0")
     testImplementation("junit:junit:4.13.2")
 }
 
@@ -24,15 +26,15 @@ compose.desktop {
         mainClass = "com.aese.ipcalc.desktop.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
-            packageName = "IPCalcRed"
-            packageVersion = "1.0.0"
-            description = "Calculadora IP y escáner de red"
-            vendor = "Augusto"
+            packageName = "IpCalc by Southdevs"
+            packageVersion = "2.0.0"
+            description = "Calculadora IP y buscador de equipos en cualquier red"
+            vendor = "Southdevs"
             includeAllModules = true
             windows {
                 iconFile.set(project.file("icons/icon.ico"))
                 menu = true
-                menuGroup = "IPCalc Red"
+                menuGroup = "Southdevs"
                 shortcut = true
                 dirChooser = true
                 perUserInstall = true
