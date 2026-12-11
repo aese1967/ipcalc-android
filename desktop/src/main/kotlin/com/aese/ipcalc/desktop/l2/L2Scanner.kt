@@ -37,7 +37,7 @@ class L2Scanner(
     val frames = AtomicLong()
     val sent = AtomicLong()
 
-    private val thread = Thread({ loop() }, "IpCalc-captura").apply { isDaemon = true; start() }
+    private val thread = Thread({ loop() }, "PingScout-captura").apply { isDaemon = true; start() }
 
     private fun loop() {
         var errors = 0

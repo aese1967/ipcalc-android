@@ -1,6 +1,15 @@
 package com.aese.ipcalc.desktop
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,18 +24,18 @@ import androidx.compose.ui.unit.dp
 import com.aese.ipcalc.desktop.l2.Pcap
 import com.aese.ipcalc.ui.SectionCard
 
-const val APP_NAME = "IpCalc by Southdevs"
-const val APP_VERSION = "2.0.0"
+const val APP_NAME = "PingScout by SouthDevs"
+const val APP_VERSION = "3.0.0"
 
 private class HelpSection(val title: String, val paragraphs: List<String>)
 
 private val help = listOf(
     HelpSection(
-        "¿Para qué sirve?",
+        "¿Qué es PingScout?",
         listOf(
-            "IpCalc encuentra los equipos conectados a tu red (cámaras, routers, impresoras, PLC, switches, PCs…) " +
+            "PingScout encuentra los equipos conectados a tu red (cámaras, routers, impresoras, PLC, switches, PCs…) " +
                 "aunque estén configurados en otra red. Por ejemplo: tu PC tiene 192.168.1.20 y la cámara viene de " +
-                "fábrica con 192.168.0.64 o 172.16.10.50. Un escáner normal no la ve; IpCalc sí.",
+                "fábrica con 192.168.0.64 o 172.16.10.50. Un escáner normal no la ve; PingScout sí.",
             "Además trae calculadora IPv4/IPv6, subredes, escáner de puertos, ping y otras herramientas en las pestañas de abajo.",
         ),
     ),
@@ -64,18 +73,24 @@ private val help = listOf(
             "Router / puerta de enlace: equipo que reparte IPs (DHCP) o al que otros consultan para salir.",
             "Conflicto de IP: dos equipos con la misma IP. Causa cortes; cambia la IP de uno.",
             "Detectado por: cómo se descubrió (ARP, DHCP, mDNS, NetBIOS, LLDP, CDP…). Da igual cuál, todos son fiables.",
+            "Botones de cada equipo: \"Copiar IP\" la copia al portapapeles; \"Abrir en navegador\" abre su página web de " +
+                "configuración; \"Ver puertos\" muestra qué servicios tiene abiertos; \"Hacer ping\" envía 4 paquetes y te dice " +
+                "si responde y cuánto tarda.",
         ),
     ),
     HelpSection(
         "Entrar a un equipo de otra subred",
         listOf(
             "Pulsa \"Conectarme a este equipo\". Windows pedirá permiso de administrador (pulsa Sí). La app añade a tu PC " +
-                "una IP extra de la red de ese equipo (por ejemplo 192.168.0.250) sin quitarte la tuya, así sigues con internet.",
+                "una IP extra de la red de ese equipo (por ejemplo 192.168.0.250) sin quitarte la tuya.",
+            "Sigues con internet: antes de tocar nada, PingScout guarda tu configuración. Si tu PC recibía la IP automáticamente " +
+                "(DHCP), la deja fija con la misma IP, puerta de enlace y DNS mientras dure la conexión, porque Windows no permite " +
+                "IPs extra con DHCP activo.",
             "Después pulsa \"Abrir en navegador\" para ver su página de configuración, o \"Ver puertos\" para saber qué servicios tiene.",
-            "Esa IP extra se borra al reiniciar el PC, o antes con \"Quitar\" en la tarjeta \"IPs temporales\".",
-            "Si el botón da error, hazlo a mano: Configuración de Windows › Red e Internet › Ethernet › Asignación de IP › " +
-                "Editar › Manual › IPv4, y pon una IP libre de esa red (ej. 192.168.0.250, máscara 255.255.255.0). " +
-                "Recuerda volver a \"Automático (DHCP)\" al terminar.",
+            "Al terminar pulsa \"Restaurar mi red\": quita la IP extra y vuelve a DHCP (automático) como estaba. " +
+                "Si cierras PingScout sin hacerlo, lo hace sola al cerrar; y si el PC se apagó antes, te lo ofrece al volver a abrirla.",
+            "Si algo falla y te quedas sin internet, arréglalo a mano: Configuración de Windows › Red e Internet › Ethernet " +
+                "(o Wi-Fi) › Asignación de IP › Editar › Automático (DHCP).",
         ),
     ),
     HelpSection(
@@ -90,10 +105,26 @@ private val help = listOf(
         ),
     ),
     HelpSection(
+        "Hacer ping",
+        listOf(
+            "Pulsa \"Hacer ping\" en un equipo: se abre una ventana con las 4 respuestas en vivo. \"El equipo responde\" " +
+                "significa que hay comunicación; el tiempo (ms) indica lo rápida que es.",
+            "Si no responde y el equipo está en OTRA SUBRED, primero pulsa \"Conectarme a este equipo\" y repite el ping. " +
+                "Algunos equipos (por ejemplo PCs con firewall) no responden al ping aunque estén encendidos.",
+        ),
+    ),
+    HelpSection(
+        "Temas de color",
+        listOf(
+            "Pulsa el icono de la paleta (arriba a la derecha) y elige entre Claro, Oscuro, Esmeralda o Medianoche. " +
+                "PingScout recuerda tu elección para la próxima vez.",
+        ),
+    ),
+    HelpSection(
         "Problemas frecuentes",
         listOf(
             "\"Falta instalar Npcap\": instálalo y pulsa \"Ya lo instalé\". Si sigue igual, reinicia el PC.",
-            "\"Sin permiso para usar la tarjeta\": Npcap se instaló solo para administradores. Abre IpCalc con clic derecho › " +
+            "\"Sin permiso para usar la tarjeta\": Npcap se instaló solo para administradores. Abre PingScout con clic derecho › " +
                 "Ejecutar como administrador, o reinstala Npcap sin marcar \"Restrict Npcap driver's access to Administrators only\".",
             "No aparece nada en Wi-Fi: algunos routers Wi-Fi aíslan a los clientes. Usa cable si puedes y baja la velocidad a 1000.",
             "Aparece un equipo con muchísimas IPs: es un router que contesta por otros (proxy ARP). Es normal.",
@@ -110,8 +141,24 @@ fun HelpScreen() {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            SectionCard(APP_NAME) {
-                Text("Versión $APP_VERSION", style = MaterialTheme.typography.bodyMedium)
+            SectionCard {
+                val theme = LocalAppTheme.current
+                Image(
+                    painterResource(if (theme.isDark) "logo_dark.png" else "logo_light.png"),
+                    contentDescription = "PingScout",
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp),
+                    contentScale = ContentScale.Fit,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("by", style = MaterialTheme.typography.bodyMedium)
+                    Image(
+                        painterResource("southdevs.jpg"),
+                        contentDescription = "SouthDevs",
+                        modifier = Modifier.height(44.dp).clip(RoundedCornerShape(8.dp)),
+                        contentScale = ContentScale.Fit,
+                    )
+                }
+                Text("$APP_NAME · versión $APP_VERSION", style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "Npcap: " + (Pcap.version() ?: "no instalado"),
                     style = MaterialTheme.typography.bodySmall,

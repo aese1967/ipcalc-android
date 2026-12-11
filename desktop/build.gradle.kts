@@ -26,15 +26,15 @@ compose.desktop {
         mainClass = "com.aese.ipcalc.desktop.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
-            packageName = "IpCalc by Southdevs"
-            packageVersion = "2.0.0"
-            description = "Calculadora IP y buscador de equipos en cualquier red"
-            vendor = "Southdevs"
+            packageName = "PingScout by SouthDevs"
+            packageVersion = "3.0.0"
+            description = "PingScout - Network Scanner & Device Discovery"
+            vendor = "SouthDevs"
             includeAllModules = true
             windows {
                 iconFile.set(project.file("icons/icon.ico"))
                 menu = true
-                menuGroup = "Southdevs"
+                menuGroup = "SouthDevs"
                 shortcut = true
                 dirChooser = true
                 perUserInstall = true
