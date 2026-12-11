@@ -113,7 +113,7 @@ fun main() = application {
             } else exitApplication()
         },
         title = APP_NAME,
-        icon = painterResource("icon.png"),
+        icon = hqPainter("icon.png"),
         state = rememberWindowState(size = DpSize(800.dp, 900.dp)),
     ) {
         MaterialTheme(colorScheme = theme.scheme) {

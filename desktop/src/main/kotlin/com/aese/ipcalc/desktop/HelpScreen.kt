@@ -25,7 +25,7 @@ import com.aese.ipcalc.desktop.l2.Pcap
 import com.aese.ipcalc.ui.SectionCard
 
 const val APP_NAME = "PingScout by SouthDevs"
-const val APP_VERSION = "3.0.0"
+const val APP_VERSION = "3.0.1"
 
 private class HelpSection(val title: String, val paragraphs: List<String>)
 
@@ -144,7 +144,7 @@ fun HelpScreen() {
             SectionCard {
                 val theme = LocalAppTheme.current
                 Image(
-                    painterResource(if (theme.isDark) "logo_dark.png" else "logo_light.png"),
+                    hqPainter(if (theme.isDark) "logo_dark.png" else "logo_light.png"),
                     contentDescription = "PingScout",
                     modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp),
                     contentScale = ContentScale.Fit,
@@ -152,7 +152,7 @@ fun HelpScreen() {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("by", style = MaterialTheme.typography.bodyMedium)
                     Image(
-                        painterResource("southdevs.jpg"),
+                        hqPainter("southdevs.jpg"),
                         contentDescription = "SouthDevs",
                         modifier = Modifier.height(44.dp).clip(RoundedCornerShape(8.dp)),
                         contentScale = ContentScale.Fit,

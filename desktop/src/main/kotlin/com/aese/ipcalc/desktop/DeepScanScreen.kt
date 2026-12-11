@@ -108,9 +108,9 @@ fun DeepScanScreen(vm: DeepScanController, net: NetworkController, nav: AppNav, 
     ) {
         item {
             Image(
-                painterResource(if (LocalAppTheme.current.isDark) "logo_dark.png" else "logo_light.png"),
+                hqPainter(if (LocalAppTheme.current.isDark) "logo_dark.png" else "logo_light.png"),
                 contentDescription = "PingScout",
-                modifier = Modifier.height(64.dp),
+                modifier = Modifier.height(72.dp),
                 contentScale = ContentScale.Fit,
             )
         }

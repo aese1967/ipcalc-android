@@ -99,3 +99,13 @@ enum class AppTheme(val title: String, val isDark: Boolean, val scheme: ColorSch
 
 /** Tema activo, para elegir el logo claro u oscuro. */
 val LocalAppTheme = staticCompositionLocalOf { AppTheme.LIGHT }
+
+/**
+ * Imagen de recursos con escalado de alta calidad. Por defecto Compose escala los PNG con
+ * filtro "bajo" y los logos reducidos se ven pixelados.
+ */
+@androidx.compose.runtime.Composable
+fun hqPainter(path: String): androidx.compose.ui.graphics.painter.Painter = androidx.compose.runtime.remember(path) {
+    val bmp = AppTheme::class.java.classLoader.getResourceAsStream(path)!!.use { androidx.compose.ui.res.loadImageBitmap(it) }
+    androidx.compose.ui.graphics.painter.BitmapPainter(bmp, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
+}
