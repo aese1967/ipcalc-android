@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -51,7 +52,9 @@ private const val HELP_TITLE = "Ayuda"
 
 /** Botón de la barra superior para elegir uno de los 4 temas de color. */
 @Composable
-private fun ThemePicker(current: AppTheme, onPick: (AppTheme) -> Unit) {
+internal fun ThemePicker() {
+    val current = ThemeState.current
+    val onPick: (AppTheme) -> Unit = { ThemeState.set(it) }
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.Palette, contentDescription = "Tema de color") }
@@ -82,11 +85,15 @@ fun main() = application {
     val deep = remember {
         DeepScanController(scope) { runCatching { platform.readLocal() }.getOrNull() }
     }
-    var theme by remember { mutableStateOf(AppTheme.load()) }
+    val theme = ThemeState.current
+    val internet = remember { InternetController(scope) { runCatching { platform.readLocal()?.gateway }.getOrNull() } }
     val first = remember {
-        listOf(ExtraTab("Buscar todos los equipos", "Buscar", Icons.Filled.TravelExplore) { nav ->
-            DeepScanScreen(deep, controller, nav, onHelp = { nav.openTab(HELP_TITLE) })
-        })
+        listOf(
+            ExtraTab("Buscar todos los equipos", "Buscar", Icons.Filled.TravelExplore) { nav ->
+                DeepScanScreen(deep, controller, nav, onHelp = { nav.openTab(HELP_TITLE) })
+            },
+            ExtraTab("Internet", "Internet", Icons.Filled.Speed) { InternetScreen(internet) },
+        )
     }
     val last = remember {
         listOf(ExtraTab(HELP_TITLE, "Ayuda", Icons.AutoMirrored.Filled.HelpOutline) { HelpScreen() })
@@ -94,6 +101,8 @@ fun main() = application {
     DisposableEffect(Unit) {
         onDispose {
             deep.dispose()
+            internet.dispose()
+            DesktopNotifier.dispose()
             controller.dispose()
             scope.cancel()
         }
@@ -124,10 +133,7 @@ fun main() = application {
                             Text("Restaurando tu configuración de red antes de cerrar…\nAcepta el permiso de administrador si Windows lo pide.")
                         }
                     } else {
-                        App(controller, extraFirst = first, extraLast = last, topActions = {
-                            ThemePicker(theme) { theme = it; AppTheme.save(it) }
-                            Spacer(Modifier.width(4.dp))
-                        })
+                        App(controller, extraFirst = first, extraLast = last, showTopBar = false)
                     }
                 }
             }

@@ -136,6 +136,10 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
 
         inventory.clear()
         hosts = listOfNotNull(selfHost())
+        newDevices = emptySet()
+        baseline = KnownDevices.isEmpty()
+        baselineInfo = if (baseline) "Primera búsqueda: los equipos que aparezcan ahora se guardarán como conocidos. " +
+            "En las próximas búsquedas te avisaré de los que sean nuevos." else null
         conflicts = emptyMap()
         running = true
         progress = if (blocks.isEmpty()) null else 0f
@@ -203,6 +207,11 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
                 error = e.message ?: e.toString()
             } finally {
                 refresher.cancel()
+                if (baseline) {
+                    // Primera vez: todo lo encontrado pasa a ser "conocido"
+                    KnownDevices.addAll(inventory.snapshot().filter { !it.isSelf }.associate { it.mac to (it.mainIp ?: "") })
+                    baseline = false
+                }
                 scanner?.let { s -> thread(isDaemon = true) { runCatching { s.close() } } }
                 scanner = null
                 refresh()
@@ -241,10 +250,41 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
         )
     }
 
+    // ---------- equipos nuevos ----------
+    /** MACs que no estaban en la lista de equipos conocidos. */
+    var newDevices by mutableStateOf<Set<String>>(emptySet())
+        private set
+    var alertsEnabled by mutableStateOf(true)
+    /** Mensaje de la primera búsqueda (cuando aún no hay equipos conocidos). */
+    var baselineInfo by mutableStateOf<String?>(null)
+        private set
+    private var baseline = false
+
+    private fun checkNew(list: List<Host>) {
+        val others = list.filter { !it.isSelf }
+        if (baseline) return
+        val fresh = others.filter { it.mac !in newDevices && !KnownDevices.isKnown(it.mac) }
+        if (fresh.isEmpty()) return
+        newDevices = newDevices + fresh.map { it.mac }
+        if (alertsEnabled) {
+            val names = fresh.take(3).joinToString(", ") { h -> h.mainIp ?: h.mac }
+            DesktopNotifier.notify(
+                if (fresh.size == 1) "Equipo nuevo en tu red" else "${fresh.size} equipos nuevos en tu red",
+                names + (Vendors.of(fresh.first().mac)?.let { " · $it" } ?: "") + if (fresh.size > 3) "…" else "",
+            )
+        }
+    }
+
+    fun markAllKnown() {
+        KnownDevices.addAll(hosts.filter { !it.isSelf }.associate { it.mac to (it.mainIp ?: it.names.firstOrNull() ?: "") })
+        newDevices = emptySet()
+    }
+
     private fun refresh() {
         val self = selfHost()
         hosts = listOfNotNull(self) + inventory.snapshot().filter { !it.isSelf && it.mac != self?.mac }
         conflicts = inventory.conflicts()
+        checkNew(hosts)
     }
 
     // ---------- IP temporal para entrar a un equipo de otra subred ----------
@@ -298,7 +338,7 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
         fun q(s: String) = "\"" + s.replace("\"", "\"\"") + "\""
         hosts.forEach { h ->
             sb.append(listOf(
-                h.ipv4.joinToString(" "), if (isOtherSubnet(h)) "sí" else "no", h.mac, Vendors.of(h.mac) ?: "",
+                h.ipv4.joinToString(" "), if (isOtherSubnet(h)) "sí" else "no", if (h.mac in newDevices) "sí" else "no", h.mac, Vendors.of(h.mac) ?: "",
                 h.names.joinToString(" "), h.ipv6.joinToString(" "), h.vlans.joinToString(" "),
                 h.protocols.joinToString(" "), h.asksFor.take(5).joinToString(" "), h.details.joinToString(" | "),
             ).joinToString(";") { q(it) }).append("\r\n")

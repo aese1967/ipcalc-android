@@ -25,7 +25,7 @@ import com.aese.ipcalc.desktop.l2.Pcap
 import com.aese.ipcalc.ui.SectionCard
 
 const val APP_NAME = "PingScout by SouthDevs"
-const val APP_VERSION = "1.1.2"
+const val APP_VERSION = "1.2.0"
 
 private class HelpSection(val title: String, val paragraphs: List<String>)
 
@@ -115,9 +115,48 @@ private val help = listOf(
         ),
     ),
     HelpSection(
+        "Fabricante de cada equipo",
+        listOf(
+            "Debajo de la IP aparece quién fabricó la tarjeta de red (Xiaomi, TP-Link, Hikvision, Espressif…), " +
+                "sacado de la MAC con la base de datos de Wireshark incluida en el programa (no necesita internet).",
+            "Espressif fabrica los chips de casi todos los enchufes y luces inteligentes (Sonoff, Tuya, Shelly…).",
+            "\"MAC aleatoria\": los móviles y PCs modernos inventan una MAC por privacidad, así que no se puede saber la marca. " +
+                "Suelen ser teléfonos.",
+        ),
+    ),
+    HelpSection(
+        "Avisos de equipos nuevos",
+        listOf(
+            "La primera vez que buscas, PingScout guarda todos los equipos encontrados como \"conocidos\".",
+            "En las búsquedas siguientes, si aparece uno que nunca había visto, sale con la etiqueta NUEVO y Windows " +
+                "muestra un aviso junto al reloj. Así detectas intrusos en tu Wi-Fi o aparatos que alguien conectó.",
+            "Si el equipo es tuyo, pulsa \"Marcar todos como conocidos\". Puedes apagar los avisos con la casilla de la lista.",
+            "Los móviles con MAC aleatoria pueden salir como nuevos de vez en cuando, porque cambian de MAC.",
+        ),
+    ),
+    HelpSection(
+        "Guardar la lista (Excel)",
+        listOf(
+            "\"Guardar lista (Excel)\" crea un archivo .csv con IP, MAC, fabricante, nombre, si es nuevo y cómo se detectó. " +
+                "Ábrelo con doble clic en Excel o LibreOffice.",
+        ),
+    ),
+    HelpSection(
+        "Pestaña Internet",
+        listOf(
+            "Mi IP pública: la dirección con la que sales a internet, tu proveedor y la ubicación aproximada.",
+            "Velocidad: mide latencia, descarga y subida (unos 20 segundos, con servidores de Cloudflare).",
+            "Ping continuo: un ping por segundo con gráfico. La línea es el tiempo de respuesta; las barras rojas son paquetes " +
+                "perdidos. Abajo te dice si la conexión es estable o tiene cortes. Prueba primero con \"Mi router\": si ahí ya " +
+                "hay pérdidas, el problema está en tu Wi-Fi o cable; si solo falla hacia 8.8.8.8, está en tu proveedor.",
+            "Traceroute: lista los routers por los que pasa tu conexión hasta un sitio y te dice en cuál deja de responder.",
+            "Consulta DNS: escribe un dominio (google.com) para ver su IP, o una IP para ver su nombre.",
+        ),
+    ),
+    HelpSection(
         "Temas de color",
         listOf(
-            "Pulsa el icono de la paleta (arriba a la derecha) y elige entre Claro, Oscuro, Esmeralda o Medianoche. " +
+            "Pulsa el icono de la paleta (junto al logo, en Buscar o en Ayuda) y elige entre Claro, Oscuro, Esmeralda o Medianoche. " +
                 "PingScout recuerda tu elección para la próxima vez.",
         ),
     ),
@@ -159,7 +198,10 @@ fun HelpScreen() {
                         contentScale = ContentScale.Fit,
                     )
                 }
-                Text("$APP_NAME · versión $APP_VERSION", style = MaterialTheme.typography.bodyMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("$APP_NAME · versión $APP_VERSION", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    ThemePicker()
+                }
                 Text(
                     "Npcap: " + (Pcap.version() ?: "no instalado"),
                     style = MaterialTheme.typography.bodySmall,
