@@ -32,7 +32,7 @@ object TempIp {
 
     private val stateFile: File by lazy {
         val base = System.getenv("APPDATA")?.let { File(it) } ?: File(System.getProperty("user.home"))
-        File(base, "IpCalc by Southdevs").apply { mkdirs() }.resolve("red-original.properties")
+        File(base, "PingScout by SouthDevs").apply { mkdirs() }.resolve("red-original.properties")
     }
 
     fun saved(): Saved? = runCatching {
@@ -56,7 +56,7 @@ object TempIp {
         p["index"] = s.index.toString(); p["alias"] = s.alias; p["wasDhcp"] = s.wasDhcp.toString()
         p["ip"] = s.ip; p["prefix"] = s.prefix.toString(); p["gateway"] = s.gateway ?: ""
         p["dns"] = s.dns.joinToString(" "); p["dnsWasDhcp"] = s.dnsWasDhcp.toString(); p["added"] = s.added.joinToString(" ")
-        stateFile.outputStream().use { p.store(it, "IpCalc by Southdevs - configuracion de red original") }
+        stateFile.outputStream().use { p.store(it, "PingScout by SouthDevs - configuracion de red original") }
     }
 
     /** Elige una IP libre en la /24 del equipo (empezando por .250 hacia abajo). */

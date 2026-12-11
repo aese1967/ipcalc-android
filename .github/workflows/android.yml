@@ -67,9 +67,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item desktop/build/compose/binaries/main/exe/*.exe out/IpCalc-Southdevs-Setup.exe
-          Copy-Item desktop/build/compose/binaries/main/msi/*.msi out/IpCalc-Southdevs.msi
-          Compress-Archive -Path "desktop/build/compose/binaries/main/app/IpCalc by Southdevs" -DestinationPath out/IpCalc-Southdevs-portable.zip
+          Copy-Item desktop/build/compose/binaries/main/exe/*.exe out/PingScout-SouthDevs-Setup.exe
+          Copy-Item desktop/build/compose/binaries/main/msi/*.msi out/PingScout-SouthDevs.msi
+          Compress-Archive -Path "desktop/build/compose/binaries/main/app/PingScout by SouthDevs" -DestinationPath out/PingScout-SouthDevs-portable.zip
 
       - uses: actions/upload-artifact@v4
         with:
@@ -89,18 +89,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: IPCalc Red (última versión)
+          name: PingScout by SouthDevs (última versión)
           prerelease: false
           make_latest: true
           body: |
             Compilado automáticamente desde ${{ github.sha }}.
 
             - **IPCalcRed.apk**: app Android (instalar en el móvil).
-            - **IpCalc-Southdevs-Setup.exe**: instalador de IpCalc by Southdevs para Windows (requiere Npcap para "Buscar equipos": https://npcap.com).
-            - **IpCalc-Southdevs-portable.zip**: versión portable, descomprimir y ejecutar "IpCalc by Southdevs.exe".
-            - **IpCalc-Southdevs.msi**: instalador MSI alternativo.
+            - **PingScout-SouthDevs-Setup.exe**: instalador de PingScout by SouthDevs para Windows (requiere Npcap para "Buscar equipos": https://npcap.com).
+            - **PingScout-SouthDevs-portable.zip**: versión portable, descomprimir y ejecutar "PingScout by SouthDevs.exe".
+            - **PingScout-SouthDevs.msi**: instalador MSI alternativo.
           files: |
             dist/IPCalcRed.apk
-            dist/IpCalc-Southdevs-Setup.exe
-            dist/IpCalc-Southdevs.msi
-            dist/IpCalc-Southdevs-portable.zip
+            dist/PingScout-SouthDevs-Setup.exe
+            dist/PingScout-SouthDevs.msi
+            dist/PingScout-SouthDevs-portable.zip

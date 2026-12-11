@@ -1,6 +1,7 @@
 package com.aese.ipcalc.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -62,7 +63,12 @@ private const val CALC = 0
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App(controller: NetworkController, extraFirst: List<ExtraTab> = emptyList(), extraLast: List<ExtraTab> = emptyList()) {
+fun App(
+    controller: NetworkController,
+    extraFirst: List<ExtraTab> = emptyList(),
+    extraLast: List<ExtraTab> = emptyList(),
+    topActions: @Composable RowScope.() -> Unit = {},
+) {
     val shift = extraFirst.size
     val all: List<Tab> = extraFirst.map { Tab(it.title, it.label, it.icon) } + tabs + extraLast.map { Tab(it.title, it.label, it.icon) }
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -86,7 +92,7 @@ fun App(controller: NetworkController, extraFirst: List<ExtraTab> = emptyList(),
 
     CompositionLocalProvider(LocalNotify provides notify) {
         Scaffold(
-            topBar = { TopAppBar(title = { Text(all[tab].title) }) },
+            topBar = { TopAppBar(title = { Text(all[tab].title) }, actions = topActions) },
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 NavigationBar {

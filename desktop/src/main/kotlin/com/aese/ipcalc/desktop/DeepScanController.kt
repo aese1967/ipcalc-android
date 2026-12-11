@@ -207,7 +207,7 @@ class DeepScanController(private val scope: CoroutineScope, private val preferre
 
     fun canAddTempIp(): Boolean = OS.isWindows
 
-    /** true si IpCalc cambió la configuración de red (también tras un cierre inesperado o un reinicio). */
+    /** true si PingScout cambió la configuración de red (también tras un cierre inesperado o un reinicio). */
     var networkModified by mutableStateOf(OS.isWindows && TempIp.saved() != null)
         private set
 

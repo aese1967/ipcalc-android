@@ -1,6 +1,9 @@
 package com.aese.ipcalc.desktop
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -14,6 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -25,6 +31,7 @@ import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -40,6 +47,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aese.ipcalc.desktop.l2.Host
 import com.aese.ipcalc.desktop.l2.Pcap
+import com.aese.ipcalc.scan.NetworkController
 import com.aese.ipcalc.ui.AppNav
 import com.aese.ipcalc.ui.Hint
 import com.aese.ipcalc.ui.InputField
@@ -72,7 +81,9 @@ fun openInBrowser(url: String) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DeepScanScreen(vm: DeepScanController, nav: AppNav, onHelp: () -> Unit) {
+fun DeepScanScreen(vm: DeepScanController, net: NetworkController, nav: AppNav, onHelp: () -> Unit) {
+    var pingTarget by remember { mutableStateOf<String?>(null) }
+    pingTarget?.let { PingDialog(net, it) { pingTarget = null } }
     LaunchedEffect(Unit) { if (!vm.running) vm.checkNpcap() }
     var mode by rememberSaveable { mutableStateOf(SearchMode.QUICK) }
     var custom by rememberSaveable { mutableStateOf("") }
@@ -95,6 +106,14 @@ fun DeepScanScreen(vm: DeepScanController, nav: AppNav, onHelp: () -> Unit) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        item {
+            Image(
+                painterResource(if (LocalAppTheme.current.isDark) "logo_dark.png" else "logo_light.png"),
+                contentDescription = "PingScout",
+                modifier = Modifier.height(64.dp),
+                contentScale = ContentScale.Fit,
+            )
+        }
         item {
             Hint(
                 "Encuentra todos los equipos conectados a tu red física (cable o Wi-Fi), aunque tengan una IP " +
@@ -207,7 +226,7 @@ fun DeepScanScreen(vm: DeepScanController, nav: AppNav, onHelp: () -> Unit) {
                 }
             }
         }
-        items(shown, key = { it.mac }) { h -> HostCard(h, vm, nav) }
+        items(shown, key = { it.mac }) { h -> HostCard(h, vm, nav, onPing = { ip -> pingTarget = ip }) }
         if (!vm.running && vm.hosts.isEmpty() && vm.npcapOk && vm.phase.isNotEmpty()) {
             item {
                 Hint(
@@ -250,7 +269,7 @@ private fun NpcapMissingCard(onRetry: () -> Unit, onHelp: () -> Unit) {
                 Text("Falta instalar Npcap (solo una vez)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             Text(
-                "Para ver equipos de cualquier red, IpCalc necesita escuchar la tarjeta de red directamente. " +
+                "Para ver equipos de cualquier red, PingScout necesita escuchar la tarjeta de red directamente. " +
                     "Eso lo hace Npcap, un componente gratuito y seguro (lo usa también Wireshark)."
             )
             Text("1. Pulsa \"Descargar Npcap\" y baja el instalador (\"Npcap … installer\").")
@@ -285,14 +304,14 @@ private fun TempIpsCard(vm: DeepScanController) {
     val notify = LocalNotify.current
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Tu red está modificada por IpCalc", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Tu red está modificada por PingScout", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val ips = vm.tempIps.filter { it.ip.isNotBlank() }
             if (ips.isNotEmpty()) {
                 Text("IPs extra en este PC: " + ips.joinToString(", ") { if (it.forHost.isBlank()) it.ip else "${it.ip} (para ${it.forHost})" })
             }
             Hint(
                 "Sigues con internet. Cuando termines, pulsa \"Restaurar mi red\" para dejar la tarjeta como estaba " +
-                    "(se hace solo al cerrar IpCalc). Windows pedirá permiso de administrador."
+                    "(se hace solo al cerrar PingScout). Windows pedirá permiso de administrador."
             )
             Button(onClick = { vm.restoreNetwork(notify) }, enabled = !vm.tempBusy) { Text("Restaurar mi red") }
         }
@@ -301,7 +320,7 @@ private fun TempIpsCard(vm: DeepScanController) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav) {
+private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav, onPing: (String) -> Unit) {
     val other = vm.isOtherSubnet(h)
     val clipboard = LocalClipboardManager.current
     val notify = LocalNotify.current
@@ -356,6 +375,7 @@ private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav) {
                         }) { Text("Copiar IP") }
                         TextButton(onClick = { openInBrowser("http://$ip") }) { Text("Abrir en navegador") }
                         TextButton(onClick = { nav.openPorts(ip) }) { Text("Ver puertos") }
+                        TextButton(onClick = { onPing(ip) }) { Text("Hacer ping") }
                     }
                     if (other && ip != null && vm.canAddTempIp()) {
                         if (hasTemp) {
@@ -385,5 +405,42 @@ private fun Badge(text: String, color: androidx.compose.ui.graphics.Color) {
         style = MaterialTheme.typography.labelSmall,
         color = color,
         fontWeight = FontWeight.Bold,
+    )
+}
+
+/** Ventana con el resultado de un ping de 4 paquetes, en vivo. */
+@Composable
+private fun PingDialog(net: NetworkController, ip: String, onClose: () -> Unit) {
+    var round by remember { mutableStateOf(0) }
+    DisposableEffect(ip, round) {
+        net.stopPing()
+        net.ping(ip, 4)
+        onDispose { net.stopPing() }
+    }
+    val lines = net.pingLines.toList()
+    val ok = lines.any { it.contains("TTL=", ignoreCase = true) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Ping a $ip") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                when {
+                    net.pingRunning && !ok -> Hint("Enviando 4 paquetes…")
+                    ok -> Text("✔ El equipo responde", color = Palette.Green700, fontWeight = FontWeight.Bold)
+                    else -> Text(
+                        "✖ No respondió. Puede estar apagado, bloquear el ping (firewall) o estar en otra subred: " +
+                            "en ese caso usa \"Conectarme a este equipo\" y vuelve a probar.",
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
+                    lines.forEach { MonoText(it) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Cerrar") } },
+        dismissButton = {
+            TextButton(onClick = { round++ }, enabled = !net.pingRunning) { Text("Repetir") }
+        },
     )
 }
