@@ -107,12 +107,20 @@ fun DeepScanScreen(vm: DeepScanController, net: NetworkController, nav: AppNav, 
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Image(
-                hqPainter(if (LocalAppTheme.current.isDark) "logo_dark.png" else "logo_light.png"),
-                contentDescription = "PingScout",
-                modifier = Modifier.height(72.dp),
-                contentScale = ContentScale.Fit,
-            )
+            Row(verticalAlignment = Alignment.Bottom) {
+                Image(
+                    hqPainter(if (LocalAppTheme.current.isDark) "logo_dark.png" else "logo_light.png"),
+                    contentDescription = "PingScout",
+                    modifier = Modifier.height(72.dp),
+                    contentScale = ContentScale.Fit,
+                )
+                Text(
+                    "v$APP_VERSION",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp, bottom = 12.dp),
+                )
+            }
         }
         item {
             Hint(

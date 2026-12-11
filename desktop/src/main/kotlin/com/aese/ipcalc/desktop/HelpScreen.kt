@@ -25,7 +25,7 @@ import com.aese.ipcalc.desktop.l2.Pcap
 import com.aese.ipcalc.ui.SectionCard
 
 const val APP_NAME = "PingScout by SouthDevs"
-const val APP_VERSION = "3.0.1"
+const val APP_VERSION = "1.1.0"
 
 private class HelpSection(val title: String, val paragraphs: List<String>)
 

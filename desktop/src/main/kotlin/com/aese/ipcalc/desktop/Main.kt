@@ -112,7 +112,7 @@ fun main() = application {
                 }
             } else exitApplication()
         },
-        title = APP_NAME,
+        title = "$APP_NAME  ·  v$APP_VERSION",
         icon = hqPainter("icon.png"),
         state = rememberWindowState(size = DpSize(800.dp, 900.dp)),
     ) {
