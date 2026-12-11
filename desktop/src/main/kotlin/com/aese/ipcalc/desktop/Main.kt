@@ -80,7 +80,7 @@ fun main() = application {
     val platform = remember { DesktopPlatform() }
     val controller = remember { NetworkController(platform, scope) }
     val deep = remember {
-        DeepScanController(scope) { runCatching { platform.readLocal()?.ipv4?.let { com.aese.ipcalc.core.Ipv4.format(it.address) } }.getOrNull() }
+        DeepScanController(scope) { runCatching { platform.readLocal() }.getOrNull() }
     }
     var theme by remember { mutableStateOf(AppTheme.load()) }
     val first = remember {

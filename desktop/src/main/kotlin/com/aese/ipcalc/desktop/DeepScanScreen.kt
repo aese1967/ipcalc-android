@@ -334,10 +334,8 @@ private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav, onPing: (Stri
     val notify = LocalNotify.current
     val vendor = Vendors.of(h.mac)
     val ip = h.ipv4.firstOrNull { !vm.isLocal(it) } ?: h.mainIp
-    val isRouter = !h.isSelf && (
-        h.protocols.contains("Servidor DHCP") || h.looksLikeProxyArp ||
-        vm.hosts.any { o -> o.asksFor.any { it in h.ipv4 } && o.mac != h.mac }
-    )
+    val isRouter = vm.isRouter(h, vm.hosts)
+    val isMyGateway = vm.gateway?.let { it in h.ipv4 } == true
     val hasTemp = ip != null && vm.tempIps.any { it.forHost == ip }
 
     Card(
@@ -365,7 +363,8 @@ private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav, onPing: (Stri
                     if (h.isSelf) Badge("ESTE EQUIPO (tu PC)", MaterialTheme.colorScheme.primary)
                     else if (other) Badge("OTRA SUBRED", MaterialTheme.colorScheme.tertiary)
                     else if (h.ipv4.isNotEmpty()) Badge("mi red", MaterialTheme.colorScheme.primary)
-                    if (isRouter) Badge("router / puerta de enlace", MaterialTheme.colorScheme.secondary)
+                    if (isMyGateway) Badge("TU PUERTA DE ENLACE (router)", MaterialTheme.colorScheme.secondary)
+                    else if (isRouter) Badge("router", MaterialTheme.colorScheme.secondary)
                 }
                 h.names.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), style = MaterialTheme.typography.bodyMedium) }
                 MonoText(listOfNotNull(h.mac.uppercase(), vendor).joinToString("  ·  "))

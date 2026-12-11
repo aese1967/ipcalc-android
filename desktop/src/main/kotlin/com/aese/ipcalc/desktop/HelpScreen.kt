@@ -25,7 +25,7 @@ import com.aese.ipcalc.desktop.l2.Pcap
 import com.aese.ipcalc.ui.SectionCard
 
 const val APP_NAME = "PingScout by SouthDevs"
-const val APP_VERSION = "1.1.1"
+const val APP_VERSION = "1.1.2"
 
 private class HelpSection(val title: String, val paragraphs: List<String>)
 
@@ -71,7 +71,7 @@ private val help = listOf(
                 "Te ayuda a saber qué aparato es.",
             "OTRA SUBRED: el equipo está en tu cable pero con una IP de otra red. Para entrar en él usa \"Conectarme a este equipo\".",
             "Su red probable / su puerta de enlace: la app ve a quién intenta hablar el equipo y deduce su configuración.",
-            "Router / puerta de enlace: equipo que reparte IPs (DHCP) o al que otros consultan para salir.",
+            "TU PUERTA DE ENLACE: el router por el que tu PC sale a internet. \"Router\": otro equipo que reparte IPs (DHCP) o al que varios equipos usan como salida. Un móvil o PC normal nunca lleva esta etiqueta.",
             "Conflicto de IP: dos equipos con la misma IP. Causa cortes; cambia la IP de uno.",
             "Detectado por: cómo se descubrió (ARP, DHCP, mDNS, NetBIOS, LLDP, CDP…). Da igual cuál, todos son fiables.",
             "Botones de cada equipo: \"Copiar IP\" la copia al portapapeles; \"Abrir en navegador\" abre su página web de " +
