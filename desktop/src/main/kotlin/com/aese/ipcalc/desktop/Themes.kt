@@ -3,6 +3,9 @@ package com.aese.ipcalc.desktop
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import java.util.prefs.Preferences
@@ -108,4 +111,14 @@ val LocalAppTheme = staticCompositionLocalOf { AppTheme.LIGHT }
 fun hqPainter(path: String): androidx.compose.ui.graphics.painter.Painter = androidx.compose.runtime.remember(path) {
     val bmp = AppTheme::class.java.classLoader.getResourceAsStream(path)!!.use { androidx.compose.ui.res.loadImageBitmap(it) }
     androidx.compose.ui.graphics.painter.BitmapPainter(bmp, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
+}
+
+/** Tema elegido, compartido por toda la ventana. */
+object ThemeState {
+    var current by mutableStateOf(AppTheme.load())
+
+    fun set(t: AppTheme) {
+        current = t
+        AppTheme.save(t)
+    }
 }

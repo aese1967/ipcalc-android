@@ -107,7 +107,7 @@ fun DeepScanScreen(vm: DeepScanController, net: NetworkController, nav: AppNav, 
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.Bottom) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
                     hqPainter(if (LocalAppTheme.current.isDark) "logo_dark.png" else "logo_light.png"),
                     contentDescription = "PingScout",
@@ -118,15 +118,11 @@ fun DeepScanScreen(vm: DeepScanController, net: NetworkController, nav: AppNav, 
                     "v$APP_VERSION",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp, bottom = 12.dp),
+                    modifier = Modifier.padding(start = 8.dp, top = 24.dp),
                 )
+                Spacer(Modifier.weight(1f))
+                ThemePicker()
             }
-        }
-        item {
-            Hint(
-                "Encuentra todos los equipos conectados a tu red física (cable o Wi-Fi), aunque tengan una IP " +
-                    "de otra red o una máscara distinta. Pulsa el botón verde y espera."
-            )
         }
 
         if (!vm.npcapOk) {
@@ -177,7 +173,7 @@ fun DeepScanScreen(vm: DeepScanController, net: NetworkController, nav: AppNav, 
                         } else {
                             Button(
                                 onClick = { vm.start(mode, custom, pps.toIntOrNull()?.coerceIn(100, 20000) ?: 3000, doubleAsk) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Palette.Green700),
+                                colors = ButtonDefaults.buttonColors(containerColor = Palette.Green700, contentColor = androidx.compose.ui.graphics.Color.White),
                                 modifier = Modifier.height(52.dp),
                                 enabled = vm.selected != null,
                             ) {
@@ -213,7 +209,8 @@ fun DeepScanScreen(vm: DeepScanController, net: NetworkController, nav: AppNav, 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        "${vm.hosts.size} equipos encontrados" + if (otherCount > 0) " · $otherCount en otra subred" else "",
+                        "${vm.hosts.size} equipos encontrados" + (if (otherCount > 0) " · $otherCount en otra subred" else "") +
+                            (if (vm.newDevices.isNotEmpty()) " · ${vm.newDevices.size} NUEVOS" else ""),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -230,6 +227,16 @@ fun DeepScanScreen(vm: DeepScanController, net: NetworkController, nav: AppNav, 
                             }
                         }) { Icon(Icons.Filled.Download, null); Spacer(Modifier.width(6.dp)); Text("Guardar lista (Excel)") }
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = vm.alertsEnabled, onCheckedChange = { vm.alertsEnabled = it })
+                        Text("Avisarme cuando aparezca un equipo nuevo", Modifier.weight(1f))
+                        if (vm.newDevices.isNotEmpty()) {
+                            TextButton(onClick = { vm.markAllKnown(); notify("Todos los equipos de la lista quedan como conocidos") }) {
+                                Text("Marcar todos como conocidos")
+                            }
+                        }
+                    }
+                    vm.baselineInfo?.let { Hint(it) }
                     InputField(filter, { filter = it }, "Filtrar por IP, nombre, MAC o fabricante")
                 }
             }
@@ -246,7 +253,7 @@ fun DeepScanScreen(vm: DeepScanController, net: NetworkController, nav: AppNav, 
     }
 }
 
-private object Palette {
+internal object Palette {
     val Green700 = androidx.compose.ui.graphics.Color(0xFF2E7D32)
 }
 
@@ -360,6 +367,7 @@ private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav, onPing: (Stri
                         },
                         fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
                     )
+                    if (h.mac in vm.newDevices) Badge("NUEVO", MaterialTheme.colorScheme.error)
                     if (h.isSelf) Badge("ESTE EQUIPO (tu PC)", MaterialTheme.colorScheme.primary)
                     else if (other) Badge("OTRA SUBRED", MaterialTheme.colorScheme.tertiary)
                     else if (h.ipv4.isNotEmpty()) Badge("mi red", MaterialTheme.colorScheme.primary)
@@ -367,7 +375,13 @@ private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav, onPing: (Stri
                     else if (isRouter) Badge("router", MaterialTheme.colorScheme.secondary)
                 }
                 h.names.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), style = MaterialTheme.typography.bodyMedium) }
-                MonoText(listOfNotNull(h.mac.uppercase(), vendor).joinToString("  ·  "))
+                Text(
+                    vendor ?: "Fabricante desconocido",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (vendor != null) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (vendor != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                MonoText(h.mac.uppercase())
                 if (h.vlans.isNotEmpty()) Hint("VLAN ${h.vlans.joinToString(", ")}")
                 if (h.ipv4.isEmpty() && h.ipv6.isNotEmpty()) Hint("IPv6: ${h.ipv6.first()}")
                 if (other) {

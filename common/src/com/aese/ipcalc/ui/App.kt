@@ -68,6 +68,7 @@ fun App(
     extraFirst: List<ExtraTab> = emptyList(),
     extraLast: List<ExtraTab> = emptyList(),
     topActions: @Composable RowScope.() -> Unit = {},
+    showTopBar: Boolean = true,
 ) {
     val shift = extraFirst.size
     val all: List<Tab> = extraFirst.map { Tab(it.title, it.label, it.icon) } + tabs + extraLast.map { Tab(it.title, it.label, it.icon) }
@@ -92,7 +93,7 @@ fun App(
 
     CompositionLocalProvider(LocalNotify provides notify) {
         Scaffold(
-            topBar = { TopAppBar(title = { Text(all[tab].title) }, actions = topActions) },
+            topBar = { if (showTopBar) TopAppBar(title = { Text(all[tab].title) }, actions = topActions) },
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 NavigationBar {

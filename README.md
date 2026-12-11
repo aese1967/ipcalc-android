@@ -58,6 +58,10 @@ La versión de Windows se llama **PingScout by SouthDevs** (logos e icono en `de
 - **Conectarme a este equipo**: añade (con permiso de administrador) una IP extra de esa red al PC sin perder internet (guarda la configuración y, si usaba DHCP, la fija igual); "Restaurar mi red" o cerrar la app la deja como estaba.
 - Solo ve equipos del mismo segmento físico (mismo switch/Wi-Fi o cable directo); lo que está detrás de otro router no es visible.
 
+**Internet**: mi IP pública (proveedor y ubicación), test de velocidad (latencia, descarga y subida con Cloudflare), ping continuo con gráfico y pérdida de paquetes, traceroute con diagnóstico de dónde se corta, y consulta DNS.
+
+**Equipos nuevos**: la primera búsqueda guarda los equipos como conocidos; después los nuevos salen marcados NUEVO y Windows muestra un aviso.
+
 **Ayuda**: guía paso a paso para principiantes.
 
 Además:
