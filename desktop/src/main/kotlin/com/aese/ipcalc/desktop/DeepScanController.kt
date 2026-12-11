@@ -34,7 +34,11 @@ enum class SearchMode(val title: String, val description: String) {
 data class TempIpEntry(val ip: String, val forHost: String)
 
 /** Estado de la pestaña "Buscar equipos". Vive mientras la ventana esté abierta. */
-class DeepScanController(private val scope: CoroutineScope, private val preferredIp: () -> String?) {
+class DeepScanController(private val scope: CoroutineScope, private val readLocal: () -> com.aese.ipcalc.scan.LocalNetwork?) {
+
+    /** Puerta de enlace real del PC (ruta por defecto). Solo ella se marca como router. */
+    var gateway by mutableStateOf<String?>(null)
+        private set
 
     var npcapOk by mutableStateOf(false)
         private set
@@ -74,7 +78,9 @@ class DeepScanController(private val scope: CoroutineScope, private val preferre
         val list = runCatching { Pcap.devices() }.onFailure { error = it.message }.getOrDefault(emptyList())
             .filter { !it.isLoopback && it.ipv4 != null && !it.ipv4.startsWith("127.") }
         devices = list
-        val pref = runCatching { preferredIp() }.getOrNull()
+        val local = runCatching { readLocal() }.getOrNull()
+        gateway = local?.gateway
+        val pref = local?.ipv4?.let { com.aese.ipcalc.core.Ipv4.format(it.address) }
         if (selected == null || list.none { it.name == selected?.name }) {
             selected = list.firstOrNull { it.ipv4 == pref } ?: list.firstOrNull { it.isUp } ?: list.firstOrNull()
         }
@@ -94,6 +100,20 @@ class DeepScanController(private val scope: CoroutineScope, private val preferre
         val v = Frames.parseIp4(ip) ?: return false
         val mask = if (pre == 0) 0 else -1 shl (32 - pre)
         return (v and mask) == net
+    }
+
+    /**
+     * Router solo si es la puerta de enlace del PC, reparte IPs (DHCP), responde por otros
+     * (proxy ARP) o al menos 3 equipos distintos lo buscan como su salida.
+     * Que un equipo pregunte por otro (por ejemplo el PC por el móvil) no lo convierte en router.
+     */
+    fun isRouter(h: Host, all: List<Host>): Boolean {
+        if (h.isSelf) return false
+        val gw = gateway
+        if (gw != null && gw in h.ipv4) return true
+        if (h.protocols.contains("Servidor DHCP") || h.looksLikeProxyArp) return true
+        val askers = all.count { o -> o.mac != h.mac && !o.isSelf && o.asksFor.any { it in h.ipv4 } }
+        return askers >= 3
     }
 
     fun isOtherSubnet(h: Host): Boolean = h.ipv4.any { !isLocal(it) }
