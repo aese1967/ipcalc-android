@@ -16,7 +16,7 @@ import com.aese.ipcalc.desktop.l2.Pcap
 import com.aese.ipcalc.ui.SectionCard
 
 const val APP_NAME = "IpCalc by Southdevs"
-const val APP_VERSION = "2.0.0"
+const val APP_VERSION = "2.1.0"
 
 private class HelpSection(val title: String, val paragraphs: List<String>)
 
@@ -70,12 +70,15 @@ private val help = listOf(
         "Entrar a un equipo de otra subred",
         listOf(
             "Pulsa \"Conectarme a este equipo\". Windows pedirá permiso de administrador (pulsa Sí). La app añade a tu PC " +
-                "una IP extra de la red de ese equipo (por ejemplo 192.168.0.250) sin quitarte la tuya, así sigues con internet.",
+                "una IP extra de la red de ese equipo (por ejemplo 192.168.0.250) sin quitarte la tuya.",
+            "Sigues con internet: antes de tocar nada, IpCalc guarda tu configuración. Si tu PC recibía la IP automáticamente " +
+                "(DHCP), la deja fija con la misma IP, puerta de enlace y DNS mientras dure la conexión, porque Windows no permite " +
+                "IPs extra con DHCP activo.",
             "Después pulsa \"Abrir en navegador\" para ver su página de configuración, o \"Ver puertos\" para saber qué servicios tiene.",
-            "Esa IP extra se borra al reiniciar el PC, o antes con \"Quitar\" en la tarjeta \"IPs temporales\".",
-            "Si el botón da error, hazlo a mano: Configuración de Windows › Red e Internet › Ethernet › Asignación de IP › " +
-                "Editar › Manual › IPv4, y pon una IP libre de esa red (ej. 192.168.0.250, máscara 255.255.255.0). " +
-                "Recuerda volver a \"Automático (DHCP)\" al terminar.",
+            "Al terminar pulsa \"Restaurar mi red\": quita la IP extra y vuelve a DHCP (automático) como estaba. " +
+                "Si cierras IpCalc sin hacerlo, lo hace sola al cerrar; y si el PC se apagó antes, te lo ofrece al volver a abrirla.",
+            "Si algo falla y te quedas sin internet, arréglalo a mano: Configuración de Windows › Red e Internet › Ethernet " +
+                "(o Wi-Fi) › Asignación de IP › Editar › Automático (DHCP).",
         ),
     ),
     HelpSection(

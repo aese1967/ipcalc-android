@@ -168,7 +168,7 @@ fun DeepScanScreen(vm: DeepScanController, nav: AppNav, onHelp: () -> Unit) {
             }
         }
 
-        if (vm.tempIps.isNotEmpty()) {
+        if (vm.networkModified || vm.tempIps.isNotEmpty()) {
             item { TempIpsCard(vm) }
         }
 
@@ -283,13 +283,18 @@ private fun WarningCard(title: String, text: String) {
 @Composable
 private fun TempIpsCard(vm: DeepScanController) {
     val notify = LocalNotify.current
-    SectionCard("IPs temporales agregadas a este PC") {
-        Hint("Se borran solas al reiniciar el PC. Quítalas cuando termines para dejar la red como estaba.")
-        vm.tempIps.toList().forEach { e ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${e.ip}  (para entrar a ${e.forHost})", Modifier.weight(1f))
-                TextButton(onClick = { vm.removeTempIp(e, notify) }, enabled = !vm.tempBusy) { Text("Quitar") }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Tu red está modificada por IpCalc", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            val ips = vm.tempIps.filter { it.ip.isNotBlank() }
+            if (ips.isNotEmpty()) {
+                Text("IPs extra en este PC: " + ips.joinToString(", ") { if (it.forHost.isBlank()) it.ip else "${it.ip} (para ${it.forHost})" })
             }
+            Hint(
+                "Sigues con internet. Cuando termines, pulsa \"Restaurar mi red\" para dejar la tarjeta como estaba " +
+                    "(se hace solo al cerrar IpCalc). Windows pedirá permiso de administrador."
+            )
+            Button(onClick = { vm.restoreNetwork(notify) }, enabled = !vm.tempBusy) { Text("Restaurar mi red") }
         }
     }
 }

@@ -54,7 +54,7 @@ La versión de Windows se llama **IpCalc by Southdevs** y añade dos pestañas:
 - Escucha la tarjeta en capa 2 y anota cualquier equipo que hable, **sea cual sea su IP o máscara**: ARP (también gratuito y sondeos), DHCP (cliente y servidor), mDNS, NetBIOS (nombre del PC), SSDP, WS-Discovery, LLMNR, IGMP, IPv6/NDP, LLDP y CDP (nombre del switch, puerto, VLAN nativa).
 - Envía preguntas ARP a los rangos privados habituales (búsqueda Rápida ~2 min, A fondo ~8 min o rangos propios). Si aparece un equipo de una red nueva, recorre esa /24 completa para hallar a sus vecinos.
 - Deduce la red y la puerta de enlace de cada equipo (a quién pregunta por ARP), marca "OTRA SUBRED", routers y conflictos de IP, muestra el fabricante (base de Wireshark) y exporta a CSV/Excel.
-- **Conectarme a este equipo**: añade (con permiso de administrador) una IP temporal de esa red al PC para poder entrar; se borra al reiniciar o con "Quitar".
+- **Conectarme a este equipo**: añade (con permiso de administrador) una IP extra de esa red al PC sin perder internet (guarda la configuración y, si usaba DHCP, la fija igual); "Restaurar mi red" o cerrar la app la deja como estaba.
 - Solo ve equipos del mismo segmento físico (mismo switch/Wi-Fi o cable directo); lo que está detrás de otro router no es visible.
 
 **Ayuda**: guía paso a paso para principiantes.

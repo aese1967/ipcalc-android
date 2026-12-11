@@ -6,7 +6,17 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
@@ -68,12 +78,32 @@ fun main() = application {
             scope.cancel()
         }
     }
+    var closing by remember { mutableStateOf(false) }
     Window(
-        onCloseRequest = ::exitApplication,
+        onCloseRequest = {
+            if (closing) {
+                // ya se está cerrando
+            } else if (deep.networkModified) {
+                // Dejar la red como estaba antes de salir (Windows pide permiso de administrador)
+                closing = true
+                scope.launch {
+                    withContext(Dispatchers.IO) { deep.restoreBlocking() }
+                    exitApplication()
+                }
+            } else exitApplication()
+        },
         title = APP_NAME,
         icon = painterResource("icon.png"),
         state = rememberWindowState(size = DpSize(760.dp, 900.dp)),
     ) {
-        DesktopTheme { App(controller, extraFirst = first, extraLast = last) }
+        DesktopTheme {
+            if (closing) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Restaurando tu configuración de red antes de cerrar…\nAcepta el permiso de administrador si Windows lo pide.")
+                }
+            } else {
+                App(controller, extraFirst = first, extraLast = last)
+            }
+        }
     }
 }

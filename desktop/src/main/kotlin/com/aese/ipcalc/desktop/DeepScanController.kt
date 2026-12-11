@@ -207,31 +207,45 @@ class DeepScanController(private val scope: CoroutineScope, private val preferre
 
     fun canAddTempIp(): Boolean = OS.isWindows
 
+    /** true si IpCalc cambió la configuración de red (también tras un cierre inesperado o un reinicio). */
+    var networkModified by mutableStateOf(OS.isWindows && TempIp.saved() != null)
+        private set
+
+    init {
+        if (OS.isWindows) TempIp.saved()?.added?.forEach { tempIps += TempIpEntry(it, "") }
+    }
+
     fun addTempIp(host: Host, onDone: (String) -> Unit) {
         val target = host.ipv4.firstOrNull { !isLocal(it) } ?: return
-        val local = selected?.ipv4 ?: return
+        val local = TempIp.saved()?.ip ?: selected?.ipv4 ?: return
         val used = inventory.knownIps() + tempIps.mapNotNull { Frames.parseIp4(it.ip) }
         val free = TempIp.pickFree(target, used) ?: return
         tempBusy = true
         scope.launch {
             val r = withContext(Dispatchers.IO) { TempIp.add(local, free, 24) }
             tempBusy = false
+            networkModified = TempIp.saved() != null
             r.onSuccess {
                 tempIps += TempIpEntry(free, target)
-                onDone("Listo: tu PC ahora también tiene la IP $free. Ya puedes entrar a $target.")
+                onDone("Listo: tu PC ahora también tiene la IP $free y sigue con internet. Ya puedes entrar a $target.")
             }.onFailure { onDone("No se pudo agregar la IP: ${it.message}") }
         }
     }
 
-    fun removeTempIp(e: TempIpEntry, onDone: (String) -> Unit) {
+    /** Quita las IPs extra y vuelve a la configuración original (DHCP si lo usaba). */
+    fun restoreNetwork(onDone: (String) -> Unit) {
         tempBusy = true
         scope.launch {
-            val r = withContext(Dispatchers.IO) { TempIp.remove(e.ip) }
+            val r = withContext(Dispatchers.IO) { TempIp.restore() }
             tempBusy = false
-            r.onSuccess { tempIps.remove(e); onDone("Se quitó la IP ${e.ip}") }
-                .onFailure { onDone("No se pudo quitar: ${it.message}") }
+            networkModified = TempIp.saved() != null
+            r.onSuccess { tempIps.clear(); onDone(it) }
+                .onFailure { onDone("No se pudo restaurar: ${it.message}. Hazlo a mano: Configuración › Red e Internet › tu conexión › Asignación de IP › Automático (DHCP).") }
         }
     }
+
+    /** Para cerrar la app: restaura bloqueando (pide UAC). */
+    fun restoreBlocking(): Result<String> = TempIp.restore().also { networkModified = TempIp.saved() != null }
 
     // ---------- exportar ----------
 

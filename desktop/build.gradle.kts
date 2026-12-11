@@ -27,7 +27,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "IpCalc by Southdevs"
-            packageVersion = "2.0.0"
+            packageVersion = "2.1.0"
             description = "Calculadora IP y buscador de equipos en cualquier red"
             vendor = "Southdevs"
             includeAllModules = true
