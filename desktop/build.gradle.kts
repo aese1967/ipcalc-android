@@ -27,7 +27,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "PingScout by SouthDevs"
-            packageVersion = "1.1.0"
+            packageVersion = "1.1.1"
             description = "PingScout - Network Scanner & Device Discovery"
             vendor = "SouthDevs"
             includeAllModules = true

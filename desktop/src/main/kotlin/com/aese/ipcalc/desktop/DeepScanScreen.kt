@@ -334,8 +334,10 @@ private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav, onPing: (Stri
     val notify = LocalNotify.current
     val vendor = Vendors.of(h.mac)
     val ip = h.ipv4.firstOrNull { !vm.isLocal(it) } ?: h.mainIp
-    val isRouter = h.protocols.contains("Servidor DHCP") || h.looksLikeProxyArp ||
+    val isRouter = !h.isSelf && (
+        h.protocols.contains("Servidor DHCP") || h.looksLikeProxyArp ||
         vm.hosts.any { o -> o.asksFor.any { it in h.ipv4 } && o.mac != h.mac }
+    )
     val hasTemp = ip != null && vm.tempIps.any { it.forHost == ip }
 
     Card(
@@ -360,7 +362,8 @@ private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav, onPing: (Stri
                         },
                         fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
                     )
-                    if (other) Badge("OTRA SUBRED", MaterialTheme.colorScheme.tertiary)
+                    if (h.isSelf) Badge("ESTE EQUIPO (tu PC)", MaterialTheme.colorScheme.primary)
+                    else if (other) Badge("OTRA SUBRED", MaterialTheme.colorScheme.tertiary)
                     else if (h.ipv4.isNotEmpty()) Badge("mi red", MaterialTheme.colorScheme.primary)
                     if (isRouter) Badge("router / puerta de enlace", MaterialTheme.colorScheme.secondary)
                 }
@@ -385,7 +388,7 @@ private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav, onPing: (Stri
                         TextButton(onClick = { nav.openPorts(ip) }) { Text("Ver puertos") }
                         TextButton(onClick = { onPing(ip) }) { Text("Hacer ping") }
                     }
-                    if (other && ip != null && vm.canAddTempIp()) {
+                    if (!h.isSelf && other && ip != null && vm.canAddTempIp()) {
                         if (hasTemp) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.CheckCircle, null, tint = Palette.Green700, modifier = Modifier.size(18.dp))

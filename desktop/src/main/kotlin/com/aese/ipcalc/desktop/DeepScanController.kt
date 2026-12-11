@@ -115,7 +115,7 @@ class DeepScanController(private val scope: CoroutineScope, private val preferre
         val senders = if (doubleAsk) listOf(L2Scanner.Sender.OWN_IP, L2Scanner.Sender.PROBE) else listOf(L2Scanner.Sender.OWN_IP)
 
         inventory.clear()
-        hosts = emptyList()
+        hosts = listOfNotNull(selfHost())
         conflicts = emptyMap()
         running = true
         progress = if (blocks.isEmpty()) null else 0f
@@ -188,7 +188,7 @@ class DeepScanController(private val scope: CoroutineScope, private val preferre
                 refresh()
                 running = false
                 progress = null
-                val n = hosts.count { !it.isSelf }
+                val n = hosts.size
                 phase = if (error == null) "Búsqueda terminada: $n equipo(s) encontrados." else ""
             }
         }
@@ -198,8 +198,32 @@ class DeepScanController(private val scope: CoroutineScope, private val preferre
         job?.cancel()
     }
 
+    private val localHostName: String? by lazy {
+        runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
+
+    /**
+     * Este mismo PC. No aparece en la captura (sus propias tramas se descartan y nadie le
+     * responde a sí mismo), así que se agrega a mano al principio de la lista.
+     */
+    private fun selfHost(): Host? {
+        val d = selected ?: return null
+        val ip = d.ipv4 ?: return null
+        val extra = tempIps.map { it.ip }.filter { it.isNotBlank() }
+        return Host(
+            mac = d.mac ?: "este-equipo", ipv4 = listOf(ip), ipv6 = emptyList(),
+            names = listOfNotNull(localHostName), protocols = listOf("Este equipo"),
+            details = listOfNotNull(
+                "Tarjeta: ${d.description.ifBlank { d.name }}",
+                extra.takeIf { it.isNotEmpty() }?.let { "IPs extra agregadas por PingScout: ${it.joinToString(", ")}" },
+            ),
+            vlans = emptyList(), asksFor = emptyList(), firstSeen = 0, lastSeen = 0, packets = 0, isSelf = true,
+        )
+    }
+
     private fun refresh() {
-        hosts = inventory.snapshot().filter { !it.isSelf }
+        val self = selfHost()
+        hosts = listOfNotNull(self) + inventory.snapshot().filter { !it.isSelf && it.mac != self?.mac }
         conflicts = inventory.conflicts()
     }
 

@@ -25,7 +25,7 @@ import com.aese.ipcalc.desktop.l2.Pcap
 import com.aese.ipcalc.ui.SectionCard
 
 const val APP_NAME = "PingScout by SouthDevs"
-const val APP_VERSION = "1.1.0"
+const val APP_VERSION = "1.1.1"
 
 private class HelpSection(val title: String, val paragraphs: List<String>)
 
@@ -66,6 +66,7 @@ private val help = listOf(
         "Entender los resultados",
         listOf(
             "IP: la dirección del equipo. Si tiene varias, se muestran todas.",
+            "ESTE EQUIPO (tu PC): el primero de la lista es tu propio PC, con su IP, nombre y tarjeta de red.",
             "MAC y fabricante: la \"matrícula\" de la tarjeta de red y quién la fabricó (Hikvision, TP-Link, Cisco…). " +
                 "Te ayuda a saber qué aparato es.",
             "OTRA SUBRED: el equipo está en tu cable pero con una IP de otra red. Para entrar en él usa \"Conectarme a este equipo\".",
