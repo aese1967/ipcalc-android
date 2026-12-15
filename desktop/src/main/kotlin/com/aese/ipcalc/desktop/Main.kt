@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.TravelExplore
+import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -87,6 +88,7 @@ fun main() = application {
     }
     val theme = ThemeState.current
     val internet = remember { InternetController(scope) { runCatching { platform.readLocal()?.gateway }.getOrNull() } }
+    val serial = remember { SerialController(scope) }
     val first = remember {
         listOf(
             ExtraTab("Buscar todos los equipos", "Buscar", Icons.Filled.TravelExplore) { nav ->
@@ -96,12 +98,16 @@ fun main() = application {
         )
     }
     val last = remember {
-        listOf(ExtraTab(HELP_TITLE, "Ayuda", Icons.AutoMirrored.Filled.HelpOutline) { HelpScreen() })
+        listOf(
+            ExtraTab("Puerto serie (RS-232)", "Puerto serie", Icons.Filled.Cable) { SerialScreen(serial) },
+            ExtraTab(HELP_TITLE, "Ayuda", Icons.AutoMirrored.Filled.HelpOutline) { HelpScreen() },
+        )
     }
     DisposableEffect(Unit) {
         onDispose {
             deep.dispose()
             internet.dispose()
+            serial.dispose()
             DesktopNotifier.dispose()
             controller.dispose()
             scope.cancel()

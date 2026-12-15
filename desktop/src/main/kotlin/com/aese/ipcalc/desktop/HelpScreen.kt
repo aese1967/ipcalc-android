@@ -25,7 +25,7 @@ import com.aese.ipcalc.desktop.l2.Pcap
 import com.aese.ipcalc.ui.SectionCard
 
 const val APP_NAME = "PingScout by SouthDevs"
-const val APP_VERSION = "1.2.0"
+const val APP_VERSION = "1.3.0"
 
 private class HelpSection(val title: String, val paragraphs: List<String>)
 
@@ -154,6 +154,40 @@ private val help = listOf(
         ),
     ),
     HelpSection(
+        "Analizar equipo (puertos, servicios y sistema)",
+        listOf(
+            "En cada equipo encontrado pulsa \"Analizar equipo\". PingScout revisa unos 75 puertos conocidos (web, SSH, " +
+                "carpetas compartidas, impresión, cámaras, escritorio remoto, Modbus, Siemens S7, MQTT…) y, en los abiertos, " +
+                "lee el saludo del servicio (marca del servidor web, título de la página, versión de SSH…).",
+            "Con eso deduce el tipo de equipo (impresora, cámara IP, PLC, NAS, PC con Windows, router, Chromecast, iPhone, " +
+                "enchufe inteligente…) y el sistema operativo probable, usando además el fabricante y el TTL del ping " +
+                "(64 suele ser Linux/Android/iPhone, 128 Windows, 255 equipos de red).",
+            "El resultado queda en la tarjeta como \"Tipo probable\". Los puertos web tienen un botón \"Abrir\".",
+            "Es una estimación, como nmap: un firewall puede ocultar puertos. Solo se conecta a los puertos, no cambia nada en el equipo. " +
+                "Si el equipo está en otra subred, primero usa \"Conectarme a este equipo\".",
+        ),
+    ),
+    HelpSection(
+        "Puerto serie (RS-232)",
+        listOf(
+            "1. Conecta el adaptador USB-serie o el equipo: aparece en la lista como COM3, COM4… con su chip (CH340, FTDI, " +
+                "Prolific, CP210x, Arduino…). El que se acaba de enchufar se marca como RECIÉN CONECTADO. " +
+                "Si no aparece, falta el controlador del chip: Windows lo muestra en el Administrador de dispositivos.",
+            "2. Elige velocidad, bits de datos, paridad, bits de parada y control de flujo (o un atajo como 9600 8N1) y pulsa Conectar.",
+            "3. Terminal: lo recibido aparece en verde (←) y lo enviado en azul (→), con la hora. Puedes verlo como texto o en HEX, " +
+                "enviar texto con CR/LF al final o bytes en HEX (ej.: 01 03 00 00 00 0A C5 CD), limpiar y guardar el registro.",
+            "Señales: los puntos CTS, DSR, DCD y RI se encienden cuando el equipo las activa; DTR y RTS se pueden activar o apagar. " +
+                "\"Enviar BREAK\" despierta algunos equipos.",
+            "Detectar velocidad: escucha en cada velocidad y elige la que da texto legible. El equipo debe estar enviando datos " +
+                "(enciéndelo o reinícialo durante la prueba).",
+            "Prueba de lazo: une los pines 2 y 3 del conector DB9 y pulsa Probar; si vuelve todo igual, el adaptador y el cable están bien. " +
+                "Uniendo 7-8 y 4-6 también se prueban RTS/CTS y DTR/DSR.",
+            "Modbus RTU: lee registros (función 03 o 04) de PLC, variadores y medidores, y \"Buscar esclavos\" encuentra qué " +
+                "números de esclavo responden. Si no responde nadie, revisa velocidad, paridad y, en RS-485, los cables A y B (prueba invertirlos).",
+            "Cable: entre dos equipos tipo PC/DTE se usa cable cruzado (null-modem: 2↔3). Si no llega nada, prueba cruzar TX y RX.",
+        ),
+    ),
+    HelpSection(
         "Temas de color",
         listOf(
             "Pulsa el icono de la paleta (junto al logo, en Buscar o en Ayuda) y elige entre Claro, Oscuro, Esmeralda o Medianoche. " +
@@ -168,6 +202,7 @@ private val help = listOf(
                 "Ejecutar como administrador, o reinstala Npcap sin marcar \"Restrict Npcap driver's access to Administrators only\".",
             "No aparece nada en Wi-Fi: algunos routers Wi-Fi aíslan a los clientes. Usa cable si puedes y baja la velocidad a 1000.",
             "Aparece un equipo con muchísimas IPs: es un router que contesta por otros (proxy ARP). Es normal.",
+            "Puerto serie \"No se pudo abrir COMx\": otro programa lo tiene abierto (Arduino IDE, PuTTY, Cura…). Ciérralo y vuelve a intentar.",
             "La búsqueda genera tráfico de difusión en la red. En redes de producción sensibles usa \"Solo escuchar\" o pide permiso al responsable.",
         ),
     ),

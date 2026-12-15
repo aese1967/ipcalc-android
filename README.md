@@ -53,12 +53,14 @@ La versión de Windows se llama **PingScout by SouthDevs** (logos e icono en `de
 **Buscar todos los equipos** (requiere [Npcap](https://npcap.com/#download), gratuito; la app avisa y guía si falta)
 - Escucha la tarjeta en capa 2 y anota cualquier equipo que hable, **sea cual sea su IP o máscara**: ARP (también gratuito y sondeos), DHCP (cliente y servidor), mDNS, NetBIOS (nombre del PC), SSDP, WS-Discovery, LLMNR, IGMP, IPv6/NDP, LLDP y CDP (nombre del switch, puerto, VLAN nativa).
 - Envía preguntas ARP a los rangos privados habituales (búsqueda Rápida ~2 min, A fondo ~8 min o rangos propios). Si aparece un equipo de una red nueva, recorre esa /24 completa para hallar a sus vecinos.
-- En cada equipo: Copiar IP, Abrir en navegador, Ver puertos y **Hacer ping**.
+- En cada equipo: Copiar IP, Abrir en navegador, Ver puertos, **Hacer ping** y **Analizar equipo** (estilo nmap: ~75 puertos, saludo de cada servicio, tipo de equipo y sistema probable por puertos, fabricante y TTL).
 - Deduce la red y la puerta de enlace de cada equipo (a quién pregunta por ARP), marca "OTRA SUBRED", routers y conflictos de IP, muestra el fabricante (base de Wireshark) y exporta a CSV/Excel.
 - **Conectarme a este equipo**: añade (con permiso de administrador) una IP extra de esa red al PC sin perder internet (guarda la configuración y, si usaba DHCP, la fija igual); "Restaurar mi red" o cerrar la app la deja como estaba.
 - Solo ve equipos del mismo segmento físico (mismo switch/Wi-Fi o cable directo); lo que está detrás de otro router no es visible.
 
 **Internet**: mi IP pública (proveedor y ubicación), test de velocidad (latencia, descarga y subida con Cloudflare), ping continuo con gráfico y pérdida de paquetes, traceroute con diagnóstico de dónde se corta, y consulta DNS.
+
+**Puerto serie (RS-232)**: detecta los puertos COM (chip CH340/FTDI/Prolific/CP210x/Arduino, aviso al enchufar), terminal con velocidad/bits/paridad/parada/flujo, vista texto o HEX con hora, envío de texto (CR/LF) o bytes HEX, señales CTS/DSR/DCD/RI y DTR/RTS, BREAK, guardar registro, detección automática de velocidad, prueba de lazo (pines 2-3) y Modbus RTU (leer registros 03/04 y buscar esclavos). Usa [jSerialComm](https://fazecast.github.io/jSerialComm/).
 
 **Equipos nuevos**: la primera búsqueda guarda los equipos como conocidos; después los nuevos salen marcados NUEVO y Windows muestra un aviso.
 
