@@ -208,8 +208,8 @@ class SerialController(private val scope: CoroutineScope) {
         return null
     }
 
-    fun setDtr(on: Boolean) { conn?.let { it.setDtr(on); dtr = on } }
-    fun setRts(on: Boolean) { conn?.let { it.setRts(on); rts = on } }
+    fun changeDtr(on: Boolean) { conn?.let { it.setDtr(on); dtr = on } }
+    fun changeRts(on: Boolean) { conn?.let { it.setRts(on); rts = on } }
     fun sendBreak() { conn?.let { c -> scope.launch(Dispatchers.IO) { c.sendBreak() }; info("BREAK enviado") } }
 
     fun clear() { log.clear(); rxBytes = 0; txBytes = 0 }
@@ -615,8 +615,8 @@ private fun TerminalCard(vm: SerialController, notify: (String) -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val s = vm.signals
                 Led("CTS", s?.cts); Led("DSR", s?.dsr); Led("DCD", s?.dcd); Led("RI", s?.ri)
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("DTR "); Switch(checked = vm.dtr, onCheckedChange = { vm.setDtr(it) }) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("RTS "); Switch(checked = vm.rts, onCheckedChange = { vm.setRts(it) }) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("DTR "); Switch(checked = vm.dtr, onCheckedChange = { vm.changeDtr(it) }) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("RTS "); Switch(checked = vm.rts, onCheckedChange = { vm.changeRts(it) }) }
                 TextButton(onClick = { vm.sendBreak() }) { Text("Enviar BREAK") }
             }
             Hint("Verde = señal activa. Muchos Arduino y ESP32 se reinician al cambiar DTR o RTS.")
