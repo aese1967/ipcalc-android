@@ -18,6 +18,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0")
     // Acceso a Npcap (wpcap.dll) para capturar y enviar tramas en capa 2
     implementation("net.java.dev.jna:jna:5.15.0")
+    // Puertos serie (RS-232 / USB-serie) en Windows
+    implementation("com.fazecast:jSerialComm:2.11.4")
     testImplementation("junit:junit:4.13.2")
 }
 
@@ -27,7 +29,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "PingScout by SouthDevs"
-            packageVersion = "1.2.0"
+            packageVersion = "1.3.0"
             description = "PingScout - Network Scanner & Device Discovery"
             vendor = "SouthDevs"
             includeAllModules = true

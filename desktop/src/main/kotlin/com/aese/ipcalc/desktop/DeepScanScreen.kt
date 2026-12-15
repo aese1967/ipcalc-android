@@ -84,6 +84,8 @@ fun openInBrowser(url: String) {
 fun DeepScanScreen(vm: DeepScanController, net: NetworkController, nav: AppNav, onHelp: () -> Unit) {
     var pingTarget by remember { mutableStateOf<String?>(null) }
     pingTarget?.let { PingDialog(net, it) { pingTarget = null } }
+    var analyzeTarget by remember { mutableStateOf<Pair<String, String?>?>(null) }
+    analyzeTarget?.let { (ip, vendor) -> AnalyzeDialog(ip, vendor) { analyzeTarget = null } }
     LaunchedEffect(Unit) { if (!vm.running) vm.checkNpcap() }
     var mode by rememberSaveable { mutableStateOf(SearchMode.QUICK) }
     var custom by rememberSaveable { mutableStateOf("") }
@@ -241,7 +243,7 @@ fun DeepScanScreen(vm: DeepScanController, net: NetworkController, nav: AppNav, 
                 }
             }
         }
-        items(shown, key = { it.mac }) { h -> HostCard(h, vm, nav, onPing = { ip -> pingTarget = ip }) }
+        items(shown, key = { it.mac }) { h -> HostCard(h, vm, nav, onPing = { ip -> pingTarget = ip }, onAnalyze = { ip, v -> analyzeTarget = ip to v }) }
         if (!vm.running && vm.hosts.isEmpty() && vm.npcapOk && vm.phase.isNotEmpty()) {
             item {
                 Hint(
@@ -335,7 +337,7 @@ private fun TempIpsCard(vm: DeepScanController) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav, onPing: (String) -> Unit) {
+private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav, onPing: (String) -> Unit, onAnalyze: (String, String?) -> Unit) {
     val other = vm.isOtherSubnet(h)
     val clipboard = LocalClipboardManager.current
     val notify = LocalNotify.current
@@ -382,6 +384,13 @@ private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav, onPing: (Stri
                     color = if (vendor != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 MonoText(h.mac.uppercase())
+                ip?.let { Analyses.results[it] }?.let { r ->
+                    Text(
+                        "Tipo probable: ${r.deviceType} · ${r.os}" +
+                            (if (r.open.isNotEmpty()) " · puertos " + r.open.joinToString(", ") { it.port.toString() } else ""),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+                    )
+                }
                 if (h.vlans.isNotEmpty()) Hint("VLAN ${h.vlans.joinToString(", ")}")
                 if (h.ipv4.isEmpty() && h.ipv6.isNotEmpty()) Hint("IPv6: ${h.ipv6.first()}")
                 if (other) {
@@ -400,6 +409,7 @@ private fun HostCard(h: Host, vm: DeepScanController, nav: AppNav, onPing: (Stri
                         TextButton(onClick = { openInBrowser("http://$ip") }) { Text("Abrir en navegador") }
                         TextButton(onClick = { nav.openPorts(ip) }) { Text("Ver puertos") }
                         TextButton(onClick = { onPing(ip) }) { Text("Hacer ping") }
+                        TextButton(onClick = { onAnalyze(ip, vendor) }) { Text("Analizar equipo") }
                     }
                     if (!h.isSelf && other && ip != null && vm.canAddTempIp()) {
                         if (hasTemp) {
