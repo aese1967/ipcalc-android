@@ -1,5 +1,7 @@
 package com.aese.ipcalc.desktop.l2
 
+import com.aese.ipcalc.core.t
+
 /** Un bloque de direcciones a preguntar por ARP. [step] = cada cuántas /24 y [lastOctets] = qué hosts. */
 data class Block(val label: String, val start: Int, val prefix: Int, val lastOctets: IntArray? = null) {
     val size: Long get() {
@@ -32,16 +34,16 @@ object Targets {
     /** Barrido rápido recomendado: ~180.000 preguntas, unos 1-2 minutos. */
     fun quick(): List<Block> = listOf(
         Block("192.168.0.0/16 completa", net("192.168.0.0"), 16),
-        Block("172.16.0.0/12 (direcciones típicas)", net("172.16.0.0"), 12, GATEWAY_OCTETS),
+        Block(t("172.16.0.0/12 (direcciones típicas)", "172.16.0.0/12 (typical addresses)"), net("172.16.0.0"), 12, GATEWAY_OCTETS),
         Block("10.0.0.0/16 completa", net("10.0.0.0"), 16),
-        Block("10.0.0.0/8 (direcciones típicas)", net("10.0.0.0"), 8, intArrayOf(1, 254)),
-        Block("169.254.0.0/16 (APIPA, direcciones típicas)", net("169.254.0.0"), 16, intArrayOf(1, 100, 254)),
+        Block(t("10.0.0.0/8 (direcciones típicas)", "10.0.0.0/8 (typical addresses)"), net("10.0.0.0"), 8, intArrayOf(1, 254)),
+        Block(t("169.254.0.0/16 (APIPA, direcciones típicas)", "169.254.0.0/16 (APIPA, typical addresses)"), net("169.254.0.0"), 16, intArrayOf(1, 100, 254)),
     )
 
     /** Barrido a fondo: todas las direcciones privadas de 172.16/12 además del rápido. */
     fun deep(): List<Block> = quick() + listOf(
         Block("172.16.0.0/12 completa", net("172.16.0.0"), 12),
-        Block("10.0.0.0/8 (más direcciones típicas)", net("10.0.0.0"), 8, GATEWAY_OCTETS),
+        Block(t("10.0.0.0/8 (más direcciones típicas)", "10.0.0.0/8 (more typical addresses)"), net("10.0.0.0"), 8, GATEWAY_OCTETS),
     )
 
     fun isUsable(ip: Int): Boolean {
@@ -60,17 +62,17 @@ object Targets {
                 raw.contains('/') -> {
                     val ip = Frames.parseIp4(raw.substringBefore('/'))
                     val pre = raw.substringAfter('/').toIntOrNull()
-                    if (ip == null || pre == null || pre !in 8..32) return Result.failure(IllegalArgumentException("Rango no válido: $raw (usa de /8 a /32)"))
+                    if (ip == null || pre == null || pre !in 8..32) return Result.failure(IllegalArgumentException(t("Rango no válido: $raw (usa de /8 a /32)", "Invalid range: $raw (use /8 to /32)")))
                     val mask = if (pre == 0) 0 else (-1 shl (32 - pre))
                     out += Block(raw, ip and mask, pre)
                 }
                 raw.contains('-') -> {
                     val a = Frames.parseIp4(raw.substringBefore('-'))
                     val b = Frames.parseIp4(raw.substringAfter('-'))
-                    if (a == null || b == null) return Result.failure(IllegalArgumentException("Rango no válido: $raw"))
+                    if (a == null || b == null) return Result.failure(IllegalArgumentException(t("Rango no válido: $raw", "Invalid range: $raw")))
                     var lo = a.toLong() and 0xffffffffL
                     val hi = b.toLong() and 0xffffffffL
-                    if (hi < lo || hi - lo > (1L shl 24)) return Result.failure(IllegalArgumentException("Rango no válido: $raw"))
+                    if (hi < lo || hi - lo > (1L shl 24)) return Result.failure(IllegalArgumentException(t("Rango no válido: $raw", "Invalid range: $raw")))
                     // Se descompone en bloques CIDR
                     while (lo <= hi) {
                         var size = 32
@@ -84,7 +86,7 @@ object Targets {
                     }
                 }
                 else -> {
-                    val ip = Frames.parseIp4(raw) ?: return Result.failure(IllegalArgumentException("Dirección no válida: $raw"))
+                    val ip = Frames.parseIp4(raw) ?: return Result.failure(IllegalArgumentException(t("Dirección no válida: $raw", "Invalid address: $raw")))
                     out += Block(raw, ip, 32)
                 }
             }

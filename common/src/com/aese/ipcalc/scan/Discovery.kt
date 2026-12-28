@@ -1,5 +1,7 @@
 package com.aese.ipcalc.scan
 
+import com.aese.ipcalc.core.t
+
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.HttpURLConnection
@@ -104,7 +106,7 @@ object Discovery {
                 out += Sighting(src, "mDNS", host, services.distinct().take(4).joinToString(", ").ifEmpty { null })
                 // Registros A pueden anunciar otras IPs (p. ej. de otra subred)
                 records.filter { it.type == 1 && it.ipv4 != null && it.ipv4 != src }.forEach {
-                    out += Sighting(it.ipv4!!, "mDNS", it.name.removeSuffix(".local"), "anunciado por $src")
+                    out += Sighting(it.ipv4!!, "mDNS", it.name.removeSuffix(".local"), t("anunciado por $src", "announced by $src"))
                 }
             }
         }
@@ -208,16 +210,16 @@ object Discovery {
                     ?.split(' ')?.map { it.substringAfter(':') }?.filter { it.isNotBlank() }?.joinToString(", ")
                 val xaddrs = Regex("<[^>]*XAddrs>([^<]*)</[^>]*XAddrs>").find(xml)?.groupValues?.get(1)?.trim()
                 val name = when {
-                    types?.contains("NetworkVideoTransmitter") == true -> "Cámara ONVIF"
-                    types?.contains("Print", ignoreCase = true) == true -> "Impresora"
-                    types?.contains("Computer") == true -> "Equipo Windows"
+                    types?.contains("NetworkVideoTransmitter") == true -> t("Cámara ONVIF", "ONVIF camera")
+                    types?.contains("Print", ignoreCase = true) == true -> t("Impresora", "Printer")
+                    types?.contains("Computer") == true -> t("Equipo Windows", "Windows PC")
                     else -> null
                 }
                 out[src] = Sighting(src, "WS-Discovery", name, listOfNotNull(types, xaddrs).joinToString(" · ").ifBlank { null })
                 // XAddrs puede contener IPs distintas a la de origen
                 xaddrs?.split(' ')?.forEach { url ->
                     val h = Regex("://([0-9.]+)").find(url)?.groupValues?.get(1)
-                    if (h != null && h != src && !out.containsKey(h)) out[h] = Sighting(h, "WS-Discovery", name, "anunciado por $src")
+                    if (h != null && h != src && !out.containsKey(h)) out[h] = Sighting(h, "WS-Discovery", name, t("anunciado por $src", "announced by $src"))
                 }
             }
         }
@@ -249,7 +251,7 @@ object Discovery {
                 }
                 val src = pkt.address.hostAddress ?: continue
                 val info = NetBios.parseNbstat(buf, pkt.length)
-                out[src] = Sighting(src, "NetBIOS", info?.name, info?.group?.let { "Grupo: $it" }, info?.mac)
+                out[src] = Sighting(src, "NetBIOS", info?.name, info?.group?.let { t("Grupo: $it", "Group: $it") }, info?.mac)
             }
         }
         return out.values.toList()
@@ -258,44 +260,44 @@ object Discovery {
     // ---------- IPs por defecto habituales ----------
 
     /** Direcciones de fábrica típicas de routers, puntos de acceso, cámaras y equipos industriales. */
-    val defaultIps: List<Pair<String, String>> = listOf(
+    val defaultIps: List<Pair<String, String>> get() = listOf(
         "192.168.0.1" to "Router (TP-Link, D-Link, Netgear)",
-        "192.168.1.1" to "Router (Linksys, ASUS, operadoras)",
-        "192.168.1.254" to "Router de operadora",
+        "192.168.1.1" to t("Router (Linksys, ASUS, operadoras)", "Router (Linksys, ASUS, ISPs)"),
+        "192.168.1.254" to t("Router de operadora", "ISP router"),
         "192.168.0.254" to "Router / AP",
         "192.168.2.1" to "Router (Belkin, Sitecom)",
         "192.168.3.1" to "Router Huawei",
-        "192.168.8.1" to "Módem 4G Huawei",
+        "192.168.8.1" to t("Módem 4G Huawei", "Huawei 4G modem"),
         "192.168.10.1" to "Router / AP",
         "192.168.11.1" to "Router Buffalo",
         "192.168.31.1" to "Router Xiaomi",
         "192.168.50.1" to "Router ASUS",
         "192.168.86.1" to "Google Wifi / Nest",
         "192.168.88.1" to "MikroTik",
-        "192.168.100.1" to "Módem de cable / ONT",
+        "192.168.100.1" to t("Módem de cable / ONT", "Cable modem / ONT"),
         "192.168.178.1" to "FRITZ!Box",
-        "192.168.1.64" to "Cámara Hikvision",
-        "192.168.1.108" to "Cámara Dahua",
-        "192.168.1.10" to "Cámara / NVR (varios)",
-        "192.168.1.100" to "Impresora / equipo (varios)",
-        "192.168.1.20" to "Ubiquiti UniFi (de fábrica)",
-        "192.168.0.10" to "PLC / equipos industriales",
-        "192.168.0.100" to "Cámara IP (varios)",
-        "192.168.0.120" to "Cámara IP (varios)",
-        "192.168.0.20" to "Equipos de fábrica (varios)",
-        "192.168.4.1" to "ESP8266 / ESP32 en modo AP",
+        "192.168.1.64" to t("Cámara Hikvision", "Hikvision camera"),
+        "192.168.1.108" to t("Cámara Dahua", "Dahua camera"),
+        "192.168.1.10" to t("Cámara / NVR (varios)", "Camera / NVR (various)"),
+        "192.168.1.100" to t("Impresora / equipo (varios)", "Printer / device (various)"),
+        "192.168.1.20" to t("Ubiquiti UniFi (de fábrica)", "Ubiquiti UniFi (factory)"),
+        "192.168.0.10" to t("PLC / equipos industriales", "PLC / industrial devices"),
+        "192.168.0.100" to t("Cámara IP (varios)", "IP camera (various)"),
+        "192.168.0.120" to t("Cámara IP (varios)", "IP camera (various)"),
+        "192.168.0.20" to t("Equipos de fábrica (varios)", "Factory defaults (various)"),
+        "192.168.4.1" to t("ESP8266 / ESP32 en modo AP", "ESP8266 / ESP32 in AP mode"),
         "192.168.42.1" to "Hotspot / Raspberry Pi AP",
         "192.168.49.1" to "Wi-Fi Direct Android",
         "10.0.0.1" to "Router (Xfinity, Apple)",
-        "10.0.0.138" to "Router de operadora",
+        "10.0.0.138" to t("Router de operadora", "ISP router"),
         "10.0.1.1" to "Apple AirPort",
-        "10.1.1.1" to "Router (varios)",
-        "10.10.10.1" to "Router / equipos (varios)",
+        "10.1.1.1" to t("Router (varios)", "Router (various)"),
+        "10.10.10.1" to t("Router / equipos (varios)", "Router / devices (various)"),
         "10.90.90.90" to "Switch D-Link",
-        "172.16.0.1" to "Router (varios)",
-        "169.254.1.1" to "Enlace local / APIPA",
-        "192.168.254.254" to "Router (varios)",
-        "192.168.123.254" to "Router (varios)",
+        "172.16.0.1" to t("Router (varios)", "Router (various)"),
+        "169.254.1.1" to t("Enlace local / APIPA", "Link-local / APIPA"),
+        "192.168.254.254" to t("Router (varios)", "Router (various)"),
+        "192.168.123.254" to t("Router (varios)", "Router (various)"),
     ).distinctBy { it.first }
 
     fun probeDefaultIp(ip: String, timeoutMs: Int): Double? {

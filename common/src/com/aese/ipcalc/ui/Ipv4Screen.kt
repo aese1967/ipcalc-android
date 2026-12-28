@@ -1,5 +1,7 @@
 package com.aese.ipcalc.ui
 
+import com.aese.ipcalc.core.t
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,7 +48,7 @@ fun Ipv4Screen(initial: String?) {
         InputField(
             value = input,
             onChange = { input = it },
-            label = "Dirección IPv4 y máscara",
+            label = t("Dirección IPv4 y máscara", "IPv4 address and mask"),
             placeholder = "10.0.0.1/22 · 10.0.0.1 255.255.252.0 · 10.0.0.1/0.0.3.255",
             error = (parsed as? ParseResult.Error)?.message,
         )
@@ -55,7 +57,7 @@ fun Ipv4Screen(initial: String?) {
                 AssistChip(onClick = { input = ex }, label = { Text(ex, fontSize = 11.sp) })
             }
         }
-        Hint("Acepta prefijo CIDR, máscara decimal, máscara wildcard o solo la IP (máscara de clase). Toca un resultado para copiarlo.")
+        Hint(t("Acepta prefijo CIDR, máscara decimal, máscara wildcard o solo la IP (máscara de clase). Toca un resultado para copiarlo.", "Accepts CIDR prefix, dotted mask, wildcard mask or just the IP (classful mask). Tap a result to copy it."))
 
         if (parsed is ParseResult.Ok) {
             val n = parsed.value
@@ -64,12 +66,12 @@ fun Ipv4Screen(initial: String?) {
             BinaryCard(n)
         }
 
-        SectionCard("Tabla de máscaras") {
-            TextButton(onClick = { showMasks = !showMasks }) { Text(if (showMasks) "Ocultar" else "Mostrar /0 a /32") }
+        SectionCard(t("Tabla de máscaras", "Mask table")) {
+            TextButton(onClick = { showMasks = !showMasks }) { Text(if (showMasks) t("Ocultar", "Hide") else t("Mostrar /0 a /32", "Show /0 to /32")) }
             if (showMasks) MaskTable()
         }
-        SectionCard("Clases de direcciones") {
-            TextButton(onClick = { showClasses = !showClasses }) { Text(if (showClasses) "Ocultar" else "Mostrar") }
+        SectionCard(t("Clases de direcciones", "Address classes")) {
+            TextButton(onClick = { showClasses = !showClasses }) { Text(if (showClasses) t("Ocultar", "Hide") else t("Mostrar", "Show")) }
             if (showClasses) ClassTable()
         }
     }
@@ -77,40 +79,40 @@ fun Ipv4Screen(initial: String?) {
 
 @Composable
 fun Ipv4Results(n: Ipv4Network) {
-    SectionCard("Resultado") {
-        ResultRow("Dirección", Ipv4.format(n.address))
-        ResultRow("Prefijo CIDR", "/${n.prefix}")
-        ResultRow("Máscara", Ipv4.format(n.mask))
+    SectionCard(t("Resultado", "Result")) {
+        ResultRow(t("Dirección", "Address"), Ipv4.format(n.address))
+        ResultRow(t("Prefijo CIDR", "CIDR prefix"), "/${n.prefix}")
+        ResultRow(t("Máscara", "Mask"), Ipv4.format(n.mask))
         ResultRow("Wildcard", Ipv4.format(n.wildcard))
-        ResultRow("Red", n.cidr())
+        ResultRow(t("Red", "Network"), n.cidr())
         ResultRow("Broadcast", Ipv4.format(n.broadcast))
-        ResultRow("Primer host", Ipv4.format(n.firstHost))
-        ResultRow("Último host", Ipv4.format(n.lastHost))
-        ResultRow("Rango de hosts", "${Ipv4.format(n.firstHost)} - ${Ipv4.format(n.lastHost)}")
-        ResultRow("Hosts utilizables", formatCount(n.usableHosts))
-        ResultRow("Total direcciones", formatCount(n.totalAddresses))
-        ResultRow("Clase", Ipv4.ipClass(n.address).toString())
-        ResultRow("Tipo", Ipv4.addressType(n.address), mono = false)
+        ResultRow(t("Primer host", "First host"), Ipv4.format(n.firstHost))
+        ResultRow(t("Último host", "Last host"), Ipv4.format(n.lastHost))
+        ResultRow(t("Rango de hosts", "Host range"), "${Ipv4.format(n.firstHost)} - ${Ipv4.format(n.lastHost)}")
+        ResultRow(t("Hosts utilizables", "Usable hosts"), formatCount(n.usableHosts))
+        ResultRow(t("Total direcciones", "Total addresses"), formatCount(n.totalAddresses))
+        ResultRow(t("Clase", "Class"), Ipv4.ipClass(n.address).toString())
+        ResultRow(t("Tipo", "Type"), Ipv4.addressType(n.address), mono = false)
         ResultRow("Hexadecimal", Ipv4.toHex(n.address))
-        ResultRow("Entero", n.address.toString())
-        ResultRow("PTR inverso", Ipv4.reversePointer(n.address))
-        if (n.prefix == 31) Hint("/31: enlace punto a punto, ambas direcciones son utilizables (RFC 3021).")
-        if (n.prefix == 32) Hint("/32: ruta a un único host.")
+        ResultRow(t("Entero", "Integer"), n.address.toString())
+        ResultRow(t("PTR inverso", "Reverse PTR"), Ipv4.reversePointer(n.address))
+        if (n.prefix == 31) Hint(t("/31: enlace punto a punto, ambas direcciones son utilizables (RFC 3021).", "/31: point-to-point link, both addresses are usable (RFC 3021)."))
+        if (n.prefix == 32) Hint(t("/32: ruta a un único host.", "/32: route to a single host."))
     }
 }
 
 @Composable
 private fun BinaryCard(n: Ipv4Network) {
-    SectionCard("Representación binaria") {
+    SectionCard(t("Representación binaria", "Binary representation")) {
         val rows = listOf(
-            "Dirección" to n.address, "Máscara" to n.mask, "Wildcard" to n.wildcard,
-            "Red" to n.network, "Broadcast" to n.broadcast,
+            t("Dirección", "Address") to n.address, t("Máscara", "Mask") to n.mask, "Wildcard" to n.wildcard,
+            t("Red", "Network") to n.network, "Broadcast" to n.broadcast,
         )
         rows.forEach { (label, v) ->
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             BinaryLine(Ipv4.toBinary(v), n.prefix)
         }
-        Hint("En negrita: bits de red (los primeros ${n.prefix}).")
+        Hint(t("En negrita: bits de red (los primeros ${n.prefix}).", "In bold: network bits (the first ${n.prefix})."))
     }
 }
 
@@ -144,7 +146,7 @@ private fun BinaryLine(bin: String, prefix: Int) {
 @Composable
 private fun MaskTable() {
     Row(Modifier.fillMaxWidth()) {
-        listOf("CIDR" to 0.15f, "Máscara" to 0.33f, "Wildcard" to 0.30f, "Hosts" to 0.22f).forEach { (h, w) ->
+        listOf("CIDR" to 0.15f, t("Máscara", "Mask") to 0.33f, "Wildcard" to 0.30f, "Hosts" to 0.22f).forEach { (h, w) ->
             Text(h, Modifier.weight(w), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
     }
@@ -162,17 +164,17 @@ private fun MaskTable() {
 @Composable
 private fun ClassTable() {
     val rows = listOf(
-        listOf("A", "0.0.0.0 - 127.255.255.255", "/8", "Redes grandes"),
-        listOf("B", "128.0.0.0 - 191.255.255.255", "/16", "Redes medianas"),
-        listOf("C", "192.0.0.0 - 223.255.255.255", "/24", "Redes pequeñas"),
+        listOf("A", "0.0.0.0 - 127.255.255.255", "/8", t("Redes grandes", "Large networks")),
+        listOf("B", "128.0.0.0 - 191.255.255.255", "/16", t("Redes medianas", "Medium networks")),
+        listOf("C", "192.0.0.0 - 223.255.255.255", "/24", t("Redes pequeñas", "Small networks")),
         listOf("D", "224.0.0.0 - 239.255.255.255", "-", "Multicast"),
         listOf("E", "240.0.0.0 - 255.255.255.255", "-", "Experimental"),
     )
     rows.forEach { r ->
         Column(Modifier.padding(vertical = 4.dp)) {
-            Text("Clase ${r[0]} · máscara ${r[2]} · ${r[3]}", fontWeight = FontWeight.Medium)
+            Text(t("Clase ${r[0]} · máscara ${r[2]} · ${r[3]}", "Class ${r[0]} · mask ${r[2]} · ${r[3]}"), fontWeight = FontWeight.Medium)
             MonoText(r[1])
         }
     }
-    Hint("Privadas (RFC 1918): 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. CGNAT: 100.64.0.0/10. Enlace local: 169.254.0.0/16.")
+    Hint(t("Privadas (RFC 1918): 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. CGNAT: 100.64.0.0/10. Enlace local: 169.254.0.0/16.", "Private (RFC 1918): 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. CGNAT: 100.64.0.0/10. Link-local: 169.254.0.0/16."))
 }

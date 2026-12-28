@@ -63,31 +63,34 @@ object Ipv4 {
         else -> null
     }
 
-    private data class Range(val net: Long, val prefix: Int, val label: String)
+    private data class Range(val net: Long, val prefix: Int, val es: String, val en: String = es) {
+        val label: String get() = t(es, en)
+    }
 
     private val specialRanges = listOf(
-        Range(parse("0.0.0.0")!!, 8, "\"Esta red\" (RFC 1122)"),
-        Range(parse("10.0.0.0")!!, 8, "Privada (RFC 1918)"),
-        Range(parse("100.64.0.0")!!, 10, "CGNAT compartida (RFC 6598)"),
+        Range(parse("0.0.0.0")!!, 8, "\"Esta red\" (RFC 1122)", "\"This network\" (RFC 1122)"),
+        Range(parse("10.0.0.0")!!, 8, "Privada (RFC 1918)", "Private (RFC 1918)"),
+        Range(parse("100.64.0.0")!!, 10, "CGNAT compartida (RFC 6598)", "Shared CGNAT (RFC 6598)"),
         Range(parse("127.0.0.0")!!, 8, "Loopback (RFC 1122)"),
-        Range(parse("169.254.0.0")!!, 16, "Enlace local / APIPA (RFC 3927)"),
-        Range(parse("172.16.0.0")!!, 12, "Privada (RFC 1918)"),
-        Range(parse("192.0.0.0")!!, 24, "Asignación IETF (RFC 6890)"),
-        Range(parse("192.0.2.0")!!, 24, "Documentación TEST-NET-1 (RFC 5737)"),
+        Range(parse("169.254.0.0")!!, 16, "Enlace local / APIPA (RFC 3927)", "Link-local / APIPA (RFC 3927)"),
+        Range(parse("172.16.0.0")!!, 12, "Privada (RFC 1918)", "Private (RFC 1918)"),
+        Range(parse("192.0.0.0")!!, 24, "Asignación IETF (RFC 6890)", "IETF assignment (RFC 6890)"),
+        Range(parse("192.0.2.0")!!, 24, "Documentación TEST-NET-1 (RFC 5737)", "Documentation TEST-NET-1 (RFC 5737)"),
         Range(parse("192.88.99.0")!!, 24, "Relay 6to4 (RFC 7526)"),
-        Range(parse("192.168.0.0")!!, 16, "Privada (RFC 1918)"),
-        Range(parse("198.18.0.0")!!, 15, "Pruebas de rendimiento (RFC 2544)"),
-        Range(parse("198.51.100.0")!!, 24, "Documentación TEST-NET-2 (RFC 5737)"),
-        Range(parse("203.0.113.0")!!, 24, "Documentación TEST-NET-3 (RFC 5737)"),
+        Range(parse("192.168.0.0")!!, 16, "Privada (RFC 1918)", "Private (RFC 1918)"),
+        Range(parse("198.18.0.0")!!, 15, "Pruebas de rendimiento (RFC 2544)", "Benchmarking (RFC 2544)"),
+        Range(parse("198.51.100.0")!!, 24, "Documentación TEST-NET-2 (RFC 5737)", "Documentation TEST-NET-2 (RFC 5737)"),
+        Range(parse("203.0.113.0")!!, 24, "Documentación TEST-NET-3 (RFC 5737)", "Documentation TEST-NET-3 (RFC 5737)"),
         Range(parse("224.0.0.0")!!, 4, "Multicast (RFC 5771)"),
-        Range(parse("255.255.255.255")!!, 32, "Broadcast limitado"),
-        Range(parse("240.0.0.0")!!, 4, "Reservada (RFC 1112)"),
+        Range(parse("255.255.255.255")!!, 32, "Broadcast limitado", "Limited broadcast"),
+        Range(parse("240.0.0.0")!!, 4, "Reservada (RFC 1112)", "Reserved (RFC 1112)"),
     )
 
     fun addressType(v: Long): String =
-        specialRanges.firstOrNull { (v and prefixToMask(it.prefix)) == it.net }?.label ?: "Pública"
+        specialRanges.firstOrNull { (v and prefixToMask(it.prefix)) == it.net }?.label ?: t("Pública", "Public")
 
-    fun isPrivate(v: Long): Boolean = addressType(v).startsWith("Privada")
+    fun isPrivate(v: Long): Boolean =
+        specialRanges.firstOrNull { (v and prefixToMask(it.prefix)) == it.net }?.es?.startsWith("Privada") == true
 }
 
 data class Ipv4Network(val address: Long, val prefix: Int) {
@@ -130,14 +133,14 @@ object Ipv4Parser {
      */
     fun parse(input: String): ParseResult<Ipv4Network> {
         val text = input.trim()
-        if (text.isEmpty()) return ParseResult.Error("Introduce una dirección IPv4")
+        if (text.isEmpty()) return ParseResult.Error(t("Introduce una dirección IPv4", "Enter an IPv4 address"))
         val pieces = text.split('/', ' ', '\t').filter { it.isNotBlank() }
-        if (pieces.size > 2) return ParseResult.Error("Formato no reconocido")
-        val ip = Ipv4.parse(pieces[0]) ?: return ParseResult.Error("Dirección IPv4 no válida: ${pieces[0]}")
+        if (pieces.size > 2) return ParseResult.Error(t("Formato no reconocido", "Unrecognized format"))
+        val ip = Ipv4.parse(pieces[0]) ?: return ParseResult.Error(t("Dirección IPv4 no válida: ${pieces[0]}", "Invalid IPv4 address: ${pieces[0]}"))
         if (pieces.size == 1) {
             val p = Ipv4.classDefaultPrefix(ip)
-                ?: return ParseResult.Error("Las clases D y E no tienen máscara por defecto; indica /prefijo")
-            return ParseResult.Ok(Ipv4Network(ip, p), "Máscara de clase ${Ipv4.ipClass(ip)} aplicada")
+                ?: return ParseResult.Error(t("Las clases D y E no tienen máscara por defecto; indica /prefijo", "Classes D and E have no default mask; enter a /prefix"))
+            return ParseResult.Ok(Ipv4Network(ip, p), t("Máscara de clase ${Ipv4.ipClass(ip)} aplicada", "Class ${Ipv4.ipClass(ip)} mask applied"))
         }
         return when (val m = parseMask(pieces[1])) {
             is ParseResult.Ok -> ParseResult.Ok(Ipv4Network(ip, m.value), m.note)
@@ -147,17 +150,17 @@ object Ipv4Parser {
 
     /** Interpreta "/24", "24", "255.255.255.0" o "0.0.0.255" y devuelve el prefijo. */
     fun parseMask(text: String): ParseResult<Int> {
-        val t = text.trim().removePrefix("/")
-        if (t.isNotEmpty() && t.all { it.isDigit() }) {
-            val p = t.toIntOrNull()
+        val m = text.trim().removePrefix("/")
+        if (m.isNotEmpty() && m.all { it.isDigit() }) {
+            val p = m.toIntOrNull()
             return if (p != null && p in 0..32) ParseResult.Ok(p)
-            else ParseResult.Error("El prefijo debe estar entre 0 y 32")
+            else ParseResult.Error(t("El prefijo debe estar entre 0 y 32", "The prefix must be between 0 and 32"))
         }
-        val v = Ipv4.parse(t) ?: return ParseResult.Error("Máscara no válida: $t")
+        val v = Ipv4.parse(m) ?: return ParseResult.Error(t("Máscara no válida: $m", "Invalid mask: $m"))
         Ipv4.maskToPrefix(v)?.let { return ParseResult.Ok(it) }
         Ipv4.maskToPrefix(v.inv() and Ipv4.MAX)?.let {
-            return ParseResult.Ok(it, "Interpretado como máscara wildcard")
+            return ParseResult.Ok(it, t("Interpretado como máscara wildcard", "Interpreted as a wildcard mask"))
         }
-        return ParseResult.Error("La máscara no es contigua: $t")
+        return ParseResult.Error(t("La máscara no es contigua: $m", "The mask is not contiguous: $m"))
     }
 }

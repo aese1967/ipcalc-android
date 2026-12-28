@@ -1,5 +1,7 @@
 package com.aese.ipcalc.desktop.l2
 
+import com.aese.ipcalc.core.t
+
 import java.io.File
 import java.util.Base64
 import java.util.Properties
@@ -88,7 +90,7 @@ object TempIp {
         val out = runPs(script, elevated = false).getOrThrow()
         val m = out.lines().mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it).trim() to l.substring(it + 1).trim() } }.toMap()
         return Saved(
-            index = m["index"]?.toIntOrNull() ?: error("No se encontró la tarjeta con la IP $localIp"),
+            index = m["index"]?.toIntOrNull() ?: error(t("No se encontró la tarjeta con la IP $localIp", "No adapter was found with the IP $localIp")),
             alias = m["alias"] ?: "",
             wasDhcp = m["dhcp"].equals("Enabled", true),
             ip = localIp,
@@ -130,12 +132,12 @@ object TempIp {
             throw e
         }
         save(s.copy(added = (s.added + newIp).distinct()))
-        "Se agregó $newIp a tu tarjeta de red sin quitar tu IP ${s.ip}"
+        t("Se agregó $newIp a tu tarjeta de red sin quitar tu IP ${s.ip}", "$newIp was added to your network adapter without removing your IP ${s.ip}")
     }
 
     /** Quita las IPs extra y deja la tarjeta como estaba (vuelve a DHCP si lo usaba). */
     fun restore(): Result<String> = runCatching {
-        val s = saved() ?: return@runCatching "Tu red ya estaba como al principio"
+        val s = saved() ?: return@runCatching t("Tu red ya estaba como al principio", "Your network was already as it was at the start")
         val sb = StringBuilder("${'$'}i = ${s.index}\n")
         s.added.forEach { sb.append("Remove-NetIPAddress -InterfaceIndex \$i -IPAddress '$it' -Confirm:\$false -ErrorAction SilentlyContinue\n") }
         if (s.wasDhcp) {
@@ -151,20 +153,20 @@ object TempIp {
         }
         runPs(sb.toString(), elevated = true).getOrThrow()
         stateFile.delete()
-        if (s.wasDhcp) "Tu red volvió a DHCP (automático) como estaba" else "Se quitaron las IPs extra"
+        if (s.wasDhcp) t("Tu red volvió a DHCP (automático) como estaba", "Your network is back on DHCP (automatic) as it was") else t("Se quitaron las IPs extra", "The extra IPs were removed")
     }
 
-    private fun requireIp(s: String) = require(Frames.parseIp4(s) != null) { "IP no válida: $s" }
+    private fun requireIp(s: String) = require(Frames.parseIp4(s) != null) { t("IP no válida: $s", "Invalid IP: $s") }
 
     /** Ejecuta PowerShell; con [elevated] pide permiso de administrador (UAC). Devuelve la salida. */
-    private fun runPs(script: String, elevated: Boolean): Result<String> = runCatching {
+    internal fun runPs(script: String, elevated: Boolean): Result<String> = runCatching {
         if (!elevated) {
             val enc = Base64.getEncoder().encodeToString(script.toByteArray(Charsets.UTF_16LE))
             val proc = ProcessBuilder("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", enc)
                 .redirectErrorStream(true).start()
             val out = proc.inputStream.bufferedReader().readText()
-            if (!proc.waitFor(60, TimeUnit.SECONDS)) { proc.destroy(); error("Windows no respondió a tiempo") }
-            if (proc.exitValue() != 0) error(out.trim().ifEmpty { "Error al leer la configuración de red" })
+            if (!proc.waitFor(60, TimeUnit.SECONDS)) { proc.destroy(); error(t("Windows no respondió a tiempo", "Windows did not respond in time")) }
+            if (proc.exitValue() != 0) error(out.trim().ifEmpty { t("Error al leer la configuración de red", "Error reading the network settings") })
             return@runCatching out
         }
         val errFile = File.createTempFile("ipcalc-", ".txt").apply { delete() }
@@ -174,7 +176,7 @@ object TempIp {
             "-ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','$enc'; exit \$p.ExitCode"
         val proc = ProcessBuilder("powershell", "-NoProfile", "-Command", outer).redirectErrorStream(true).start()
         val out = proc.inputStream.bufferedReader().readText()
-        if (!proc.waitFor(180, TimeUnit.SECONDS)) { proc.destroy(); error("Windows no respondió a tiempo") }
+        if (!proc.waitFor(180, TimeUnit.SECONDS)) { proc.destroy(); error(t("Windows no respondió a tiempo", "Windows did not respond in time")) }
         val code = proc.exitValue()
         val err = errFile.takeIf { it.exists() }?.readText(Charsets.UTF_8)?.trim()?.removePrefix("﻿")
         errFile.delete()
@@ -182,8 +184,8 @@ object TempIp {
             error(
                 when {
                     err != null -> err
-                    out.contains("cancel", true) -> "Cancelaste el permiso de administrador"
-                    else -> out.trim().ifEmpty { "Código de salida $code" }
+                    out.contains("cancel", true) -> t("Cancelaste el permiso de administrador", "You cancelled the administrator prompt")
+                    else -> out.trim().ifEmpty { t("Código de salida $code", "Exit code $code") }
                 }
             )
         }

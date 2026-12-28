@@ -1,5 +1,7 @@
 package com.aese.ipcalc.desktop
 
+import com.aese.ipcalc.core.t
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,7 +65,7 @@ class InternetController(private val scope: CoroutineScope, private val gateway:
         scope.launch {
             runCatching { withContext(Dispatchers.IO) { NetTools.publicIp() } }
                 .onSuccess { publicIp = it }
-                .onFailure { publicError = "Sin conexión a internet o servicio no disponible (${it.message})" }
+                .onFailure { publicError = t("Sin conexión a internet o servicio no disponible (${it.message})", "No internet connection or service unavailable (${it.message})") }
             publicBusy = false
         }
     }
@@ -79,7 +81,7 @@ class InternetController(private val scope: CoroutineScope, private val gateway:
         scope.launch {
             runCatching { withContext(Dispatchers.IO) { NetTools.dns(name) } }
                 .onSuccess { dnsResult = it }
-                .onFailure { dnsError = "No se pudo resolver \"$name\": el dominio no existe o no hay DNS disponible." }
+                .onFailure { dnsError = t("No se pudo resolver \"$name\": el dominio no existe o no hay DNS disponible.", "Could not resolve \"$name\": the domain does not exist or no DNS is available.") }
         }
     }
 
@@ -105,19 +107,19 @@ class InternetController(private val scope: CoroutineScope, private val gateway:
         speedRunning = true; speedError = null; latencyMs = null; downMbps = null; upMbps = null
         speedJob = scope.launch {
             try {
-                speedPhase = "Midiendo latencia…"; speedFraction = 0f
+                speedPhase = t("Midiendo latencia…", "Measuring latency…"); speedFraction = 0f
                 latencyMs = withContext(Dispatchers.IO) { NetTools.latency() }
-                speedPhase = "Midiendo descarga…"
+                speedPhase = t("Midiendo descarga…", "Measuring download…")
                 downMbps = withContext(Dispatchers.IO) {
                     NetTools.throughput(false, cancelled = { !speedRunning }) { m, f -> downMbps = m; speedFraction = f / 2 }
                 }
-                speedPhase = "Midiendo subida…"
+                speedPhase = t("Midiendo subida…", "Measuring upload…")
                 upMbps = withContext(Dispatchers.IO) {
                     NetTools.throughput(true, streams = 3, cancelled = { !speedRunning }) { m, f -> upMbps = m; speedFraction = 0.5f + f / 2 }
                 }
-                speedPhase = "Prueba terminada"
+                speedPhase = t("Prueba terminada", "Test finished")
             } catch (e: kotlinx.coroutines.CancellationException) {
-                speedPhase = "Detenida"
+                speedPhase = t("Detenida", "Stopped")
             } catch (e: Exception) {
                 speedError = e.message ?: e.toString(); speedPhase = ""
             } finally {
@@ -203,62 +205,62 @@ fun InternetScreen(vm: InternetController) {
     ) {
         // ---------- IP pública ----------
         item {
-            SectionCard("Mi IP pública") {
-                Hint("La dirección con la que sales a internet (la que ven las páginas web). No es la de tu PC en la red local.")
+            SectionCard(t("Mi IP pública", "My public IP")) {
+                Hint(t("La dirección con la que sales a internet (la que ven las páginas web). No es la de tu PC en la red local.", "The address you use on the internet (the one websites see). It is not your PC's address on the local network."))
                 vm.publicIp?.let { p ->
-                    ResultRow("IP pública", p.ip)
-                    p.provider?.let { ResultRow("Proveedor", it, mono = false) }
-                    p.place?.let { ResultRow("Ubicación aproximada", it, mono = false) }
+                    ResultRow(t("IP pública", "Public IP"), p.ip)
+                    p.provider?.let { ResultRow(t("Proveedor", "Provider"), it, mono = false) }
+                    p.place?.let { ResultRow(t("Ubicación aproximada", "Approximate location"), it, mono = false) }
                 }
                 vm.publicError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Button(onClick = { vm.loadPublicIp() }, enabled = !vm.publicBusy) {
-                    Text(if (vm.publicIp == null) "Ver mi IP pública" else "Actualizar")
+                    Text(if (vm.publicIp == null) t("Ver mi IP pública", "Show my public IP") else t("Actualizar", "Refresh"))
                 }
             }
         }
 
         // ---------- velocidad ----------
         item {
-            SectionCard("Velocidad de internet") {
-                Hint("Mide cuánto tarda en responder internet (latencia) y la velocidad de descarga y subida. Dura unos 20 segundos y usa los servidores de Cloudflare.")
+            SectionCard(t("Velocidad de internet", "Internet speed")) {
+                Hint(t("Mide cuánto tarda en responder internet (latencia) y la velocidad de descarga y subida. Dura unos 20 segundos y usa los servidores de Cloudflare.", "Measures how long the internet takes to respond (latency) and the download and upload speed. Takes about 20 seconds and uses Cloudflare's servers."))
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    BigNumber("Latencia", fmt(vm.latencyMs), "ms")
-                    BigNumber("Descarga", fmt(vm.downMbps, 1), "Mbps")
-                    BigNumber("Subida", fmt(vm.upMbps, 1), "Mbps")
+                    BigNumber(t("Latencia", "Latency"), fmt(vm.latencyMs), "ms")
+                    BigNumber(t("Descarga", "Download"), fmt(vm.downMbps, 1), "Mbps")
+                    BigNumber(t("Subida", "Upload"), fmt(vm.upMbps, 1), "Mbps")
                 }
                 if (vm.speedRunning) LinearProgressIndicator(progress = { vm.speedFraction }, modifier = Modifier.fillMaxWidth())
                 if (vm.speedPhase.isNotEmpty()) Hint(vm.speedPhase)
                 vm.speedError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                if (vm.speedRunning) OutlinedButton(onClick = { vm.stopSpeed() }) { Text("Detener") }
-                else Button(onClick = { vm.startSpeed() }) { Text("Medir velocidad") }
+                if (vm.speedRunning) OutlinedButton(onClick = { vm.stopSpeed() }) { Text(t("Detener", "Stop")) }
+                else Button(onClick = { vm.startSpeed() }) { Text(t("Medir velocidad", "Measure speed")) }
             }
         }
 
         // ---------- ping continuo ----------
         item {
-            SectionCard("Ping continuo (cortes y pérdida de paquetes)") {
-                Hint("Hace un ping por segundo y dibuja el tiempo de respuesta. Las barras rojas son paquetes perdidos: si aparecen a menudo, la conexión se corta.")
+            SectionCard(t("Ping continuo (cortes y pérdida de paquetes)", "Continuous ping (drops and packet loss)")) {
+                Hint(t("Hace un ping por segundo y dibuja el tiempo de respuesta. Las barras rojas son paquetes perdidos: si aparecen a menudo, la conexión se corta.", "Pings once per second and plots the response time. Red bars are lost packets: if they show up often, the connection is dropping."))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    gw?.let { g -> AssistChip(onClick = { pingTarget = g }, label = { Text("Mi router ($g)") }) }
+                    gw?.let { g -> AssistChip(onClick = { pingTarget = g }, label = { Text(t("Mi router ($g)", "My router ($g)")) }) }
                     AssistChip(onClick = { pingTarget = "8.8.8.8" }, label = { Text("Google 8.8.8.8") })
                     AssistChip(onClick = { pingTarget = "1.1.1.1" }, label = { Text("Cloudflare 1.1.1.1") })
                     AssistChip(onClick = { pingTarget = "google.com" }, label = { Text("google.com") })
                 }
-                InputField(pingTarget, { pingTarget = it }, "Equipo o sitio")
+                InputField(pingTarget, { pingTarget = it }, t("Equipo o sitio", "Device or site"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (vm.pinging) OutlinedButton(onClick = { vm.stopPing() }) { Text("Detener") }
-                    else Button(onClick = { vm.startPing(pingTarget) }) { Text("Empezar") }
+                    if (vm.pinging) OutlinedButton(onClick = { vm.stopPing() }) { Text(t("Detener", "Stop")) }
+                    else Button(onClick = { vm.startPing(pingTarget) }) { Text(t("Empezar", "Start")) }
                 }
                 val samples = vm.samples.toList()
                 if (samples.isNotEmpty()) {
                     val s = Diag.stats(samples)
                     Text(
-                        "${vm.pingHost}: ${s.sent} enviados · ${s.received} recibidos · " +
-                            "${fmt(s.lossPercent, 1)}% perdidos",
+                        t("${vm.pingHost}: ${s.sent} enviados · ${s.received} recibidos · ", "${vm.pingHost}: ${s.sent} sent · ${s.received} received · ") +
+                            t("${fmt(s.lossPercent, 1)}% perdidos", "${fmt(s.lossPercent, 1)}% lost"),
                         fontWeight = FontWeight.SemiBold,
                         color = if (s.lossPercent > 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     )
-                    Hint("Mín ${fmt(s.min)} ms · Media ${fmt(s.avg)} ms · Máx ${fmt(s.max)} ms · Variación (jitter) ${fmt(s.jitter)} ms")
+                    Hint(t("Mín ${fmt(s.min)} ms · Media ${fmt(s.avg)} ms · Máx ${fmt(s.max)} ms · Variación (jitter) ${fmt(s.jitter)} ms", "Min ${fmt(s.min)} ms · Avg ${fmt(s.avg)} ms · Max ${fmt(s.max)} ms · Jitter ${fmt(s.jitter)} ms"))
                     PingChart(samples.takeLast(120))
                     Hint(verdict(s))
                 }
@@ -267,19 +269,19 @@ fun InternetScreen(vm: InternetController) {
 
         // ---------- traceroute ----------
         item {
-            SectionCard("Traceroute (camino hasta un sitio)") {
-                Hint("Muestra por qué routers pasa tu conexión hasta llegar al destino y en cuál se corta. Puede tardar hasta un minuto.")
-                InputField(traceTarget, { traceTarget = it }, "Sitio o IP de destino")
+            SectionCard(t("Traceroute (camino hasta un sitio)", "Traceroute (path to a site)")) {
+                Hint(t("Muestra por qué routers pasa tu conexión hasta llegar al destino y en cuál se corta. Puede tardar hasta un minuto.", "Shows which routers your connection goes through to reach the destination and where it breaks. Can take up to a minute."))
+                InputField(traceTarget, { traceTarget = it }, t("Sitio o IP de destino", "Destination site or IP"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (vm.tracing) OutlinedButton(onClick = { vm.stopTrace() }) { Text("Detener") }
-                    else Button(onClick = { vm.startTrace(traceTarget) }) { Text("Trazar ruta") }
+                    if (vm.tracing) OutlinedButton(onClick = { vm.stopTrace() }) { Text(t("Detener", "Stop")) }
+                    else Button(onClick = { vm.startTrace(traceTarget) }) { Text(t("Trazar ruta", "Trace route")) }
                 }
                 if (vm.tracing) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 val hops = vm.hops.toList()
                 hops.forEach { h ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         MonoText("%2d".format(h.number), Modifier.width(28.dp))
-                        MonoText(h.ip ?: "sin respuesta", Modifier.weight(1f))
+                        MonoText(h.ip ?: t("sin respuesta", "no response"), Modifier.weight(1f))
                         MonoText(if (h.noReply) "* * *" else "${fmt(h.avgMs)} ms")
                     }
                 }
@@ -287,13 +289,13 @@ fun InternetScreen(vm: InternetController) {
                     val reached = vm.traceTargetIp != null && hops.any { it.ip == vm.traceTargetIp }
                     val cut = Diag.cutAfter(hops, reached)
                     when {
-                        reached -> Text("✔ Llegó al destino en ${hops.last { it.ip == vm.traceTargetIp }.number} saltos.", color = Palette.Green700, fontWeight = FontWeight.SemiBold)
+                        reached -> Text(t("✔ Llegó al destino en ${hops.last { it.ip == vm.traceTargetIp }.number} saltos.", "✔ Reached the destination in ${hops.last { it.ip == vm.traceTargetIp }.number} hops."), color = Palette.Green700, fontWeight = FontWeight.SemiBold)
                         cut != null -> Text(
-                            "La conexión deja de responder después del salto ${cut.number} (${cut.ip ?: "?"}). " +
-                                "El problema suele estar en el siguiente equipo de la ruta.",
+                            t("La conexión deja de responder después del salto ${cut.number} (${cut.ip ?: "?"}). ", "The connection stops responding after hop ${cut.number} (${cut.ip ?: "?"}). ") +
+                                t("El problema suele estar en el siguiente equipo de la ruta.", "The problem is usually at the next device on the route."),
                             color = MaterialTheme.colorScheme.error,
                         )
-                        else -> Hint("Algunos routers no responden al traceroute aunque funcionen bien (salen como * * *). Es normal.")
+                        else -> Hint(t("Algunos routers no responden al traceroute aunque funcionen bien (salen como * * *). Es normal.", "Some routers do not answer traceroute even when they work fine (shown as * * *). This is normal."))
                     }
                 }
             }
@@ -301,14 +303,14 @@ fun InternetScreen(vm: InternetController) {
 
         // ---------- DNS ----------
         item {
-            SectionCard("Consulta DNS") {
-                Hint("Averigua qué IP tiene un dominio (por ejemplo google.com), o qué nombre tiene una IP. Usa los DNS configurados en tu PC.")
-                InputField(dnsName, { dnsName = it }, "Dominio o IP", onDone = { vm.lookup(dnsName) })
-                Button(onClick = { vm.lookup(dnsName) }) { Text("Consultar") }
+            SectionCard(t("Consulta DNS", "DNS lookup")) {
+                Hint(t("Averigua qué IP tiene un dominio (por ejemplo google.com), o qué nombre tiene una IP. Usa los DNS configurados en tu PC.", "Finds the IP of a domain (for example google.com), or the name of an IP. Uses the DNS servers configured on your PC."))
+                InputField(dnsName, { dnsName = it }, t("Dominio o IP", "Domain or IP"), onDone = { vm.lookup(dnsName) })
+                Button(onClick = { vm.lookup(dnsName) }) { Text(t("Consultar", "Look up")) }
                 vm.dnsResult?.let { r ->
                     r.addresses.forEach { ResultRow(if (it.contains(':')) "IPv6" else "IPv4", it) }
-                    r.reverse?.let { ResultRow("Nombre", it) }
-                    Hint("Respondido en ${r.ms} ms")
+                    r.reverse?.let { ResultRow(t("Nombre", "Name"), it) }
+                    Hint(t("Respondido en ${r.ms} ms", "Answered in ${r.ms} ms"))
                 }
                 vm.dnsError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
@@ -317,12 +319,12 @@ fun InternetScreen(vm: InternetController) {
 }
 
 private fun verdict(s: Diag.PingStats): String = when {
-    s.sent < 5 -> "Midiendo…"
-    s.lossPercent >= 10 -> "Conexión mala: se pierden muchos paquetes (cortes frecuentes)."
-    s.lossPercent > 1 -> "Hay pérdidas ocasionales: puede haber microcortes."
-    (s.avg ?: 0.0) > 150 -> "Sin cortes, pero la respuesta es lenta (latencia alta)."
-    (s.jitter ?: 0.0) > 30 -> "Sin cortes, pero la latencia varía mucho (malo para llamadas y juegos)."
-    else -> "Conexión estable."
+    s.sent < 5 -> t("Midiendo…", "Measuring…")
+    s.lossPercent >= 10 -> t("Conexión mala: se pierden muchos paquetes (cortes frecuentes).", "Bad connection: many packets are lost (frequent drops).")
+    s.lossPercent > 1 -> t("Hay pérdidas ocasionales: puede haber microcortes.", "Occasional losses: there may be micro-drops.")
+    (s.avg ?: 0.0) > 150 -> t("Sin cortes, pero la respuesta es lenta (latencia alta).", "No drops, but responses are slow (high latency).")
+    (s.jitter ?: 0.0) > 30 -> t("Sin cortes, pero la latencia varía mucho (malo para llamadas y juegos).", "No drops, but latency varies a lot (bad for calls and games).")
+    else -> t("Conexión estable.", "Stable connection.")
 }
 
 @Composable
@@ -367,9 +369,9 @@ private fun PingChart(samples: List<Double?>) {
             drawPath(path, line, style = Stroke(width = 2.5f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Hint("hace 2 min")
-            Hint("máx. del gráfico ${"%.0f".format(max)} ms")
-            Hint("ahora")
+            Hint(t("hace 2 min", "2 min ago"))
+            Hint(t("máx. del gráfico ", "chart max ") + "%.0f".format(max) + " ms")
+            Hint(t("ahora", "now"))
         }
     }
 }

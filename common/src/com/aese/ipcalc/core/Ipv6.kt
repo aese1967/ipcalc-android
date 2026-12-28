@@ -89,27 +89,29 @@ object Ipv6 {
     fun reversePointer(v: BigInteger): String =
         expanded(v).replace(":", "").reversed().toCharArray().joinToString(".") + ".ip6.arpa"
 
-    private data class Range(val net: BigInteger, val prefix: Int, val label: String)
+    private data class Range(val net: BigInteger, val prefix: Int, val es: String, val en: String = es) {
+        val label: String get() = t(es, en)
+    }
 
     private val ranges by lazy {
         listOf(
-            Range(parse("::")!!, 128, "No especificada"),
+            Range(parse("::")!!, 128, "No especificada", "Unspecified"),
             Range(parse("::1")!!, 128, "Loopback"),
-            Range(parse("::ffff:0:0")!!, 96, "IPv4 mapeada"),
-            Range(parse("64:ff9b::")!!, 96, "Traducción NAT64 (RFC 6052)"),
-            Range(parse("100::")!!, 64, "Descarte (RFC 6666)"),
+            Range(parse("::ffff:0:0")!!, 96, "IPv4 mapeada", "IPv4-mapped"),
+            Range(parse("64:ff9b::")!!, 96, "Traducción NAT64 (RFC 6052)", "NAT64 translation (RFC 6052)"),
+            Range(parse("100::")!!, 64, "Descarte (RFC 6666)", "Discard (RFC 6666)"),
             Range(parse("2001::")!!, 32, "Teredo (RFC 4380)"),
-            Range(parse("2001:db8::")!!, 32, "Documentación (RFC 3849)"),
+            Range(parse("2001:db8::")!!, 32, "Documentación (RFC 3849)", "Documentation (RFC 3849)"),
             Range(parse("2002::")!!, 16, "6to4 (RFC 3056)"),
-            Range(parse("fc00::")!!, 7, "Local única ULA (RFC 4193)"),
-            Range(parse("fe80::")!!, 10, "Enlace local"),
+            Range(parse("fc00::")!!, 7, "Local única ULA (RFC 4193)", "Unique local ULA (RFC 4193)"),
+            Range(parse("fe80::")!!, 10, "Enlace local", "Link-local"),
             Range(parse("ff00::")!!, 8, "Multicast"),
             Range(parse("2000::")!!, 3, "Unicast global"),
         )
     }
 
     fun addressType(v: BigInteger): String =
-        ranges.firstOrNull { v.and(mask(it.prefix)) == it.net }?.label ?: "Reservada"
+        ranges.firstOrNull { v.and(mask(it.prefix)) == it.net }?.label ?: t("Reservada", "Reserved")
 }
 
 data class Ipv6Network(val address: BigInteger, val prefix: Int) {
@@ -123,22 +125,22 @@ data class Ipv6Network(val address: BigInteger, val prefix: Int) {
 object Ipv6Parser {
     fun parse(input: String): ParseResult<Ipv6Network> {
         val text = input.trim()
-        if (text.isEmpty()) return ParseResult.Error("Introduce una dirección IPv6")
+        if (text.isEmpty()) return ParseResult.Error(t("Introduce una dirección IPv6", "Enter an IPv6 address"))
         val slash = text.lastIndexOf('/')
         val addrPart = if (slash >= 0) text.substring(0, slash) else text
         val prefix = if (slash >= 0) {
             text.substring(slash + 1).trim().toIntOrNull()
                 ?.takeIf { it in 0..128 }
-                ?: return ParseResult.Error("El prefijo debe estar entre 0 y 128")
+                ?: return ParseResult.Error(t("El prefijo debe estar entre 0 y 128", "The prefix must be between 0 and 128"))
         } else 64
-        val v = Ipv6.parse(addrPart) ?: return ParseResult.Error("Dirección IPv6 no válida")
-        return ParseResult.Ok(Ipv6Network(v, prefix), if (slash < 0) "Prefijo /64 aplicado por defecto" else null)
+        val v = Ipv6.parse(addrPart) ?: return ParseResult.Error(t("Dirección IPv6 no válida", "Invalid IPv6 address"))
+        return ParseResult.Ok(Ipv6Network(v, prefix), if (slash < 0) t("Prefijo /64 aplicado por defecto", "Default /64 prefix applied") else null)
     }
 
     /** Lista las primeras [limit] subredes de tamaño [newPrefix]. */
     fun split(parent: Ipv6Network, newPrefix: Int, limit: Int = 256): ParseResult<Pair<BigInteger, List<Ipv6Network>>> {
         if (newPrefix !in parent.prefix..128) {
-            return ParseResult.Error("El nuevo prefijo debe estar entre /${parent.prefix} y /128")
+            return ParseResult.Error(t("El nuevo prefijo debe estar entre /${parent.prefix} y /128", "The new prefix must be between /${parent.prefix} and /128"))
         }
         val count = BigInteger.ONE.shiftLeft(newPrefix - parent.prefix)
         val size = BigInteger.ONE.shiftLeft(128 - newPrefix)

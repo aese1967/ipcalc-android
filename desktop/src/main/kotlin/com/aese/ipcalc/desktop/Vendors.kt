@@ -1,5 +1,7 @@
 package com.aese.ipcalc.desktop
 
+import com.aese.ipcalc.core.t
+
 import com.aese.ipcalc.scan.Oui
 
 /**
@@ -44,7 +46,7 @@ object Vendors {
     fun of(mac: String?): String? {
         if (mac == null || mac.length < 8) return null
         val first = mac.substring(0, 2).toIntOrNull(16) ?: return null
-        if (first and 0x02 != 0) return "MAC aleatoria (móvil o PC con privacidad activada)"
+        if (first and 0x02 != 0) return t("MAC aleatoria (móvil o PC con privacidad activada)", "Random MAC (phone or PC with privacy enabled)")
         val key = mac.substring(0, 8).replace(":", "").replace("-", "").toIntOrNull(16)
         return key?.let { table[it] } ?: Oui.vendor(mac)
     }

@@ -1,6 +1,7 @@
 package com.aese.ipcalc.desktop
 
 import androidx.compose.runtime.getValue
+import com.aese.ipcalc.core.t
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,11 +25,18 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.concurrent.thread
 
-enum class SearchMode(val title: String, val description: String) {
-    QUICK("Rápida", "Unos 2 minutos. Revisa las redes más usadas (192.168.x.x completas, 10.0.x.x y las direcciones típicas de 10.x y 172.16-31.x)."),
-    DEEP("A fondo", "Unos 8 minutos. Además recorre entera la red 172.16.0.0/12."),
-    LISTEN("Solo escuchar", "No envía nada: solo anota los equipos que hablan en la red. Sirve si no quieres generar tráfico."),
-    CUSTOM("Mis rangos", "Indicas tú qué direcciones revisar, por ejemplo 10.20.0.0/16."),
+enum class SearchMode(private val es: String, private val en: String, private val dEs: String, private val dEn: String) {
+    QUICK("Rápida", "Quick",
+        "Unos 2 minutos. Revisa las redes más usadas (192.168.x.x completas, 10.0.x.x y las direcciones típicas de 10.x y 172.16-31.x).",
+        "About 2 minutes. Checks the most common networks (all of 192.168.x.x, 10.0.x.x and the typical addresses of 10.x and 172.16-31.x)."),
+    DEEP("A fondo", "Thorough", "Unos 8 minutos. Además recorre entera la red 172.16.0.0/12.", "About 8 minutes. Also sweeps the whole 172.16.0.0/12 network."),
+    LISTEN("Solo escuchar", "Listen only",
+        "No envía nada: solo anota los equipos que hablan en la red. Sirve si no quieres generar tráfico.",
+        "Sends nothing: it only records the devices that talk on the network. Use it if you don't want to generate traffic."),
+    CUSTOM("Mis rangos", "My ranges", "Indicas tú qué direcciones revisar, por ejemplo 10.20.0.0/16.", "You choose which addresses to check, for example 10.20.0.0/16.");
+
+    val title: String get() = t(es, en)
+    val description: String get() = t(dEs, dEn)
 }
 
 data class TempIpEntry(val ip: String, val forHost: String)
@@ -62,6 +70,15 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
     var error by mutableStateOf<String?>(null)
     var stats by mutableStateOf("")
         private set
+
+    /** Minutos que dura el paso 3 (escuchar) antes de terminar solo; 0 = hasta pulsar Detener. */
+    var listenMinutes by mutableStateOf(appPrefs?.getInt("listenMinutes", 5) ?: 5)
+        private set
+
+    fun changeListenMinutes(m: Int) {
+        listenMinutes = m
+        runCatching { appPrefs?.putInt("listenMinutes", m); appPrefs?.flush() }
+    }
 
     val tempIps = mutableStateListOf<TempIpEntry>()
     var tempBusy by mutableStateOf(false)
@@ -121,16 +138,16 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
     fun start(mode: SearchMode, custom: String, pps: Int, doubleAsk: Boolean) {
         if (running) return
         error = null
-        val dev = selected ?: run { error = "Elige la tarjeta de red conectada a los equipos."; return }
+        val dev = selected ?: run { error = t("Elige la tarjeta de red conectada a los equipos.", "Choose the network adapter connected to the devices."); return }
         val chosen: List<Block> = when (mode) {
             SearchMode.QUICK -> Targets.quick()
             SearchMode.DEEP -> Targets.deep()
             SearchMode.LISTEN -> emptyList()
             SearchMode.CUSTOM -> Targets.parse(custom).getOrElse { error = it.message; return }
-                .also { if (it.isEmpty()) { error = "Escribe al menos un rango, por ejemplo 10.20.0.0/16"; return } }
+                .also { if (it.isEmpty()) { error = t("Escribe al menos un rango, por ejemplo 10.20.0.0/16", "Enter at least one range, for example 10.20.0.0/16"); return } }
         }
         // La red propia siempre se revisa primero (hasta /20 para no tardar)
-        val own = localNet()?.let { (net, pre) -> Block("Mi red", net, pre.coerceAtLeast(20)) }
+        val own = localNet()?.let { (net, pre) -> Block(t("Mi red", "My network"), net, pre.coerceAtLeast(20)) }
         val blocks = if (mode == SearchMode.LISTEN) emptyList() else listOfNotNull(own) + chosen
         val senders = if (doubleAsk) listOf(L2Scanner.Sender.OWN_IP, L2Scanner.Sender.PROBE) else listOf(L2Scanner.Sender.OWN_IP)
 
@@ -138,12 +155,12 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
         hosts = listOfNotNull(selfHost())
         newDevices = emptySet()
         baseline = KnownDevices.isEmpty()
-        baselineInfo = if (baseline) "Primera búsqueda: los equipos que aparezcan ahora se guardarán como conocidos. " +
-            "En las próximas búsquedas te avisaré de los que sean nuevos." else null
+        baselineInfo = if (baseline) t("Primera búsqueda: los equipos que aparezcan ahora se guardarán como conocidos. ", "First search: the devices that appear now will be saved as known. ") +
+            t("En las próximas búsquedas te avisaré de los que sean nuevos.", "In the next searches I will tell you which ones are new.") else null
         conflicts = emptyMap()
         running = true
         progress = if (blocks.isEmpty()) null else 0f
-        phase = "Preparando la tarjeta de red…"
+        phase = t("Preparando la tarjeta de red…", "Preparing the network adapter…")
         job = scope.launch {
             var lastVersion = -1L
             val refresher = launch {
@@ -151,8 +168,8 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
                     val v = inventory.changeCount
                     if (v != lastVersion) { lastVersion = v; refresh() }
                     scanner?.let { s ->
-                        stats = "${s.sent.get()} preguntas enviadas · ${s.frames.get()} mensajes escuchados"
-                        s.captureError?.let { error = "La captura se detuvo: $it" }
+                        stats = t("${s.sent.get()} preguntas enviadas · ${s.frames.get()} mensajes escuchados", "${s.sent.get()} requests sent · ${s.frames.get()} messages heard")
+                        s.captureError?.let { error = t("La captura se detuvo: $it", "Capture stopped: $it") }
                     }
                     delay(400)
                 }
@@ -169,9 +186,9 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
                 }
                 if (blocks.isNotEmpty()) {
                     val total = blocks.sumOf { it.size } * senders.size
-                    phase = "Paso 1 de 3 · Preguntando \"¿quién tiene esta IP?\" a ${"%,d".format(total)} direcciones…"
+                    phase = "%,d".format(total).let { n -> t("Paso 1 de 3 · Preguntando \"¿quién tiene esta IP?\" a $n direcciones…", "Step 1 of 3 · Asking \"who has this IP?\" to $n addresses…") }
                     withContext(Dispatchers.IO) {
-                        s.sweep(blocks, pps, senders, { !isActive }) { d, t -> progress = if (t == 0L) 1f else d.toFloat() / t }
+                        s.sweep(blocks, pps, senders, { !isActive }) { d, tot -> progress = if (tot == 0L) 1f else d.toFloat() / tot }
                     }
                     blocks.forEach(::markSwept)
                     delay(1500)
@@ -182,23 +199,30 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
                     if (pending.isEmpty()) return 0
                     val bl = pending.map { Block(Frames.ip4(it) + "/24", it, 24) }
                     swept += pending
-                    phase = "Paso 2 de 3 · Revisando a fondo ${bl.size} red(es) donde apareció algún equipo: " +
+                    phase = t("Paso 2 de 3 · Revisando a fondo ${bl.size} red(es) donde apareció algún equipo: ", "Step 2 of 3 · Fully checking ${bl.size} network(s) where a device showed up: ") +
                         bl.take(4).joinToString(", ") { it.label } + if (bl.size > 4) "…" else ""
                     progress = 0f
                     withContext(Dispatchers.IO) {
-                        s.sweep(bl, pps, listOf(L2Scanner.Sender.OWN_IP, L2Scanner.Sender.PROBE), { !isActive }) { d, t ->
-                            progress = if (t == 0L) 1f else d.toFloat() / t
+                        s.sweep(bl, pps, listOf(L2Scanner.Sender.OWN_IP, L2Scanner.Sender.PROBE), { !isActive }) { d, tot ->
+                            progress = if (tot == 0L) 1f else d.toFloat() / tot
                         }
                     }
                     delay(1500)
                     return bl.size
                 }
                 if (mode != SearchMode.LISTEN) followUp()
+                val listenStart = System.currentTimeMillis()
                 while (isActive) {
-                    progress = null
-                    phase = "Paso 3 de 3 · Escuchando la red. Los equipos que se enciendan o hablen aparecerán solos. " +
-                        "Pulsa \"Detener\" cuando quieras."
-                    delay(8000)
+                    val limit = listenMinutes
+                    val elapsed = System.currentTimeMillis() - listenStart
+                    if (limit > 0 && elapsed >= limit * 60_000L) break
+                    progress = if (limit > 0) elapsed.toFloat() / (limit * 60_000L) else null
+                    val left = if (limit > 0) ((limit * 60_000L - elapsed + 59_999) / 60_000).toInt() else 0
+                    phase = t("Paso 3 de 3 · Escuchando la red. Los equipos que se enciendan o hablen aparecerán solos. ",
+                        "Step 3 of 3 · Listening to the network. Devices that power on or talk will appear by themselves. ") +
+                        if (limit > 0) t("Termina sola en $left min (o pulsa \"Detener\").", "Stops by itself in $left min (or press \"Stop\").")
+                        else t("Pulsa \"Detener\" cuando quieras.", "Press \"Stop\" whenever you want.")
+                    delay(if (limit > 0) minOf(8000L, limit * 60_000L - elapsed).coerceAtLeast(500) else 8000L)
                     if (mode != SearchMode.LISTEN) followUp()
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -218,7 +242,7 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
                 running = false
                 progress = null
                 val n = hosts.size
-                phase = if (error == null) "Búsqueda terminada: $n equipo(s) encontrados." else ""
+                phase = if (error == null) t("Búsqueda terminada: $n equipo(s) encontrados.", "Search finished: $n device(s) found.") else ""
             }
         }
     }
@@ -243,8 +267,8 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
             mac = d.mac ?: "este-equipo", ipv4 = listOf(ip), ipv6 = emptyList(),
             names = listOfNotNull(localHostName), protocols = listOf("Este equipo"),
             details = listOfNotNull(
-                "Tarjeta: ${d.description.ifBlank { d.name }}",
-                extra.takeIf { it.isNotEmpty() }?.let { "IPs extra agregadas por PingScout: ${it.joinToString(", ")}" },
+                t("Tarjeta: ${d.description.ifBlank { d.name }}", "Adapter: ${d.description.ifBlank { d.name }}"),
+                extra.takeIf { it.isNotEmpty() }?.let { t("IPs extra agregadas por PingScout: ", "Extra IPs added by PingScout: ") + it.joinToString(", ") },
             ),
             vlans = emptyList(), asksFor = emptyList(), firstSeen = 0, lastSeen = 0, packets = 0, isSelf = true,
         )
@@ -269,7 +293,7 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
         if (alertsEnabled) {
             val names = fresh.take(3).joinToString(", ") { h -> h.mainIp ?: h.mac }
             DesktopNotifier.notify(
-                if (fresh.size == 1) "Equipo nuevo en tu red" else "${fresh.size} equipos nuevos en tu red",
+                if (fresh.size == 1) t("Equipo nuevo en tu red", "New device on your network") else t("${fresh.size} equipos nuevos en tu red", "${fresh.size} new devices on your network"),
                 names + (Vendors.of(fresh.first().mac)?.let { " · $it" } ?: "") + if (fresh.size > 3) "…" else "",
             )
         }
@@ -311,8 +335,8 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
             networkModified = TempIp.saved() != null
             r.onSuccess {
                 tempIps += TempIpEntry(free, target)
-                onDone("Listo: tu PC ahora también tiene la IP $free y sigue con internet. Ya puedes entrar a $target.")
-            }.onFailure { onDone("No se pudo agregar la IP: ${it.message}") }
+                onDone(t("Listo: tu PC ahora también tiene la IP $free y sigue con internet. Ya puedes entrar a $target.", "Done: your PC now also has the IP $free and still has internet. You can now open $target."))
+            }.onFailure { onDone(t("No se pudo agregar la IP: ${it.message}", "Could not add the IP: ${it.message}")) }
         }
     }
 
@@ -324,7 +348,7 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
             tempBusy = false
             networkModified = TempIp.saved() != null
             r.onSuccess { tempIps.clear(); onDone(it) }
-                .onFailure { onDone("No se pudo restaurar: ${it.message}. Hazlo a mano: Configuración › Red e Internet › tu conexión › Asignación de IP › Automático (DHCP).") }
+                .onFailure { onDone(t("No se pudo restaurar: ${it.message}. Hazlo a mano: Configuración › Red e Internet › tu conexión › Asignación de IP › Automático (DHCP).", "Could not restore: ${it.message}. Do it by hand: Settings › Network & Internet › your connection › IP assignment › Automatic (DHCP).")) }
         }
     }
 
@@ -334,13 +358,22 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
     // ---------- exportar ----------
 
     fun exportCsv(file: File) {
-        val sb = StringBuilder("﻿IP;Otra subred;MAC;Fabricante;Nombre;IPv6;VLAN;Protocolos;Pregunta por;Detalles\r\n")
+        val head = listOf(
+            "IP", t("Mi nombre", "My name"), t("Otra subred", "Other subnet"), t("Nuevo", "New"), "MAC", t("Fabricante", "Vendor"),
+            t("Tipo probable", "Probable type"), t("Sistema probable", "Probable OS"), t("Puertos abiertos", "Open ports"),
+            t("Nombre en la red", "Network name"), "IPv6", "VLAN", t("Protocolos", "Protocols"), t("Pregunta por", "Asks for"), t("Detalles", "Details"),
+        )
+        val yes = t("sí", "yes"); val no = "no"
+        val sb = StringBuilder("\uFEFF" + head.joinToString(";") + "\r\n")
         fun q(s: String) = "\"" + s.replace("\"", "\"\"") + "\""
         hosts.forEach { h ->
+            val a = h.ipv4.firstNotNullOfOrNull { Analyses.results[it] }
             sb.append(listOf(
-                h.ipv4.joinToString(" "), if (isOtherSubnet(h)) "sí" else "no", if (h.mac in newDevices) "sí" else "no", h.mac, Vendors.of(h.mac) ?: "",
+                h.ipv4.joinToString(" "), DeviceNames.of(h.mac) ?: "", if (isOtherSubnet(h)) yes else no, if (h.mac in newDevices) yes else no,
+                h.mac, Vendors.of(h.mac) ?: "",
+                a?.deviceType ?: "", a?.os ?: "", a?.open?.joinToString(" ") { it.port.toString() } ?: "",
                 h.names.joinToString(" "), h.ipv6.joinToString(" "), h.vlans.joinToString(" "),
-                h.protocols.joinToString(" "), h.asksFor.take(5).joinToString(" "), h.details.joinToString(" | "),
+                h.protocols.joinToString(" ") { protocolLabel(it) }, h.asksFor.take(5).joinToString(" "), h.details.joinToString(" | "),
             ).joinToString(";") { q(it) }).append("\r\n")
         }
         file.writeText(sb.toString(), Charsets.UTF_8)
@@ -350,4 +383,13 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
         job?.cancel()
         scanner?.close()
     }
+}
+
+/** Nombre visible de un protocolo de detección (los nombres internos están en español). */
+fun protocolLabel(p: String): String = when (p) {
+    "Servidor DHCP" -> t("Servidor DHCP", "DHCP server")
+    "ARP sondeo" -> t("ARP sondeo", "ARP probe")
+    "ARP gratuito" -> t("ARP gratuito", "Gratuitous ARP")
+    "Este equipo" -> t("Este equipo", "This PC")
+    else -> p
 }

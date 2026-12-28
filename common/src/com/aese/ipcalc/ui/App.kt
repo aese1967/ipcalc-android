@@ -1,5 +1,7 @@
 package com.aese.ipcalc.ui
 
+import com.aese.ipcalc.core.t
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +22,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -46,12 +49,12 @@ class ExtraTab(
     val content: @Composable (AppNav) -> Unit,
 )
 
-private val tabs = listOf(
-    Tab("Calculadora IPv4", "IPv4", Icons.Filled.Calculate),
-    Tab("Calculadora IPv6", "IPv6", Icons.Filled.Language),
-    Tab("Subredes", "Subredes", Icons.Filled.AccountTree),
-    Tab("Escáner de red", "Escáner", Icons.Filled.WifiFind),
-    Tab("Herramientas", "Herram.", Icons.Filled.Build),
+private val tabs get() = listOf(
+    Tab(t("Calculadora IPv4", "IPv4 calculator"), "IPv4", Icons.Filled.Calculate),
+    Tab(t("Calculadora IPv6", "IPv6 calculator"), "IPv6", Icons.Filled.Language),
+    Tab(t("Subredes", "Subnets"), t("Subredes", "Subnets"), Icons.Filled.AccountTree),
+    Tab(t("Escáner de red", "Network scanner"), t("Escáner", "Scanner"), Icons.Filled.WifiFind),
+    Tab(t("Herramientas", "Tools"), t("Herram.", "Tools"), Icons.Filled.Build),
 )
 
 private const val TOOLS = 4
@@ -69,10 +72,12 @@ fun App(
     extraLast: List<ExtraTab> = emptyList(),
     topActions: @Composable RowScope.() -> Unit = {},
     showTopBar: Boolean = true,
+    tabState: MutableState<Int>? = null,
 ) {
     val shift = extraFirst.size
     val all: List<Tab> = extraFirst.map { Tab(it.title, it.label, it.icon) } + tabs + extraLast.map { Tab(it.title, it.label, it.icon) }
-    var tab by rememberSaveable { mutableStateOf(0) }
+    val ownTab = rememberSaveable { mutableStateOf(0) }
+    var tab by (tabState ?: ownTab)
     var toolsHost by rememberSaveable { mutableStateOf<String?>(null) }
     var calcInput by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
