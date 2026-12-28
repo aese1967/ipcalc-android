@@ -93,6 +93,10 @@ object ConnTable {
         return tasklist[pid]
     }
 
+    /** Para las capturas de pantalla: nombres de programa de ejemplo. */
+    @Synchronized
+    internal fun putDemo(info: ProcInfo) { cache[info.pid] = info }
+
     /** Sin bloquear: lo ya conocido o "PID n" (para la interfaz). */
     @Synchronized
     fun cached(pid: Int): ProcInfo = cache[pid] ?: ProcInfo(pid, "PID $pid", null)

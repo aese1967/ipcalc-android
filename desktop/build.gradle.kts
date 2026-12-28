@@ -46,3 +46,12 @@ compose.desktop {
         }
     }
 }
+
+// Capturas de pantalla con datos de ejemplo para la web: gradlew :desktop:screenshots
+tasks.register<JavaExec>("screenshots") {
+    group = "documentation"
+    dependsOn("classes")
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.aese.ipcalc.desktop.Screenshots")
+    args(rootProject.file("docs/screenshots").absolutePath)
+}

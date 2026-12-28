@@ -46,30 +46,30 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
 
     /** Puerta de enlace real del PC (ruta por defecto). Solo ella se marca como router. */
     var gateway by mutableStateOf<String?>(null)
-        private set
+        internal set
 
     var npcapOk by mutableStateOf(false)
-        private set
+        internal set
     var npcapVersion by mutableStateOf<String?>(null)
-        private set
+        internal set
     var devices by mutableStateOf<List<CaptureDevice>>(emptyList())
-        private set
+        internal set
     var selected by mutableStateOf<CaptureDevice?>(null)
 
     var hosts by mutableStateOf<List<Host>>(emptyList())
-        private set
+        internal set
     var conflicts by mutableStateOf<Map<String, List<String>>>(emptyMap())
         private set
     var running by mutableStateOf(false)
-        private set
+        internal set
     var phase by mutableStateOf("")
-        private set
+        internal set
     /** null = sin barra de progreso (escuchando). */
     var progress by mutableStateOf<Float?>(null)
-        private set
+        internal set
     var error by mutableStateOf<String?>(null)
     var stats by mutableStateOf("")
-        private set
+        internal set
 
     /** Minutos que dura el paso 3 (escuchar) antes de terminar solo; 0 = hasta pulsar Detener. */
     var listenMinutes by mutableStateOf(appPrefs?.getInt("listenMinutes", 5) ?: 5)
@@ -89,6 +89,7 @@ class DeepScanController(private val scope: CoroutineScope, private val readLoca
     @Volatile private var scanner: L2Scanner? = null
 
     fun checkNpcap() {
+        if (Demo.on) return
         npcapOk = Pcap.reload()
         npcapVersion = Pcap.version()
         if (!npcapOk) { devices = emptyList(); selected = null; return }

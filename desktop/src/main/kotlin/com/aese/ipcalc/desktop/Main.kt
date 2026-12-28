@@ -95,24 +95,6 @@ fun main() = application {
     val internet = remember { InternetController(scope) { runCatching { platform.readLocal()?.gateway }.getOrNull() } }
     val serial = remember { SerialController(scope) }
     val connections = remember { ConnectionsController(scope) }
-    val english = LangState.english
-    val first = remember(english) {
-        listOf(
-            ExtraTab(t("Buscar todos los equipos", "Find all devices"), t("Buscar", "Find"), Icons.Filled.TravelExplore) { nav ->
-                DeepScanScreen(deep, controller, nav, onHelp = { nav.openTab(HELP_TITLE) })
-            },
-            ExtraTab("Internet", "Internet", Icons.Filled.Speed) { InternetScreen(internet) },
-            ExtraTab(t("Conexiones del PC", "PC connections"), t("Conexiones", "Connections"), Icons.Filled.Lan) {
-                ConnectionsScreen(connections)
-            },
-        )
-    }
-    val last = remember(english) {
-        listOf(
-            ExtraTab(t("Puerto serie (RS-232)", "Serial port (RS-232)"), t("Puerto serie", "Serial port"), Icons.Filled.Cable) { SerialScreen(serial) },
-            ExtraTab(HELP_TITLE, HELP_TITLE, Icons.AutoMirrored.Filled.HelpOutline) { HelpScreen() },
-        )
-    }
     val tabState = remember { mutableStateOf(0) }
     val windowState = remember { WindowPrefs.initial() }
     LaunchedEffect(windowState) {
@@ -157,12 +139,43 @@ fun main() = application {
                             Text(t("Restaurando tu configuración de red antes de cerrar…\nAcepta el permiso de administrador si Windows lo pide.", "Restoring your network settings before closing…\nAccept the administrator prompt if Windows shows it."))
                         }
                     } else {
-                        key(english) {
-                            App(controller, extraFirst = first, extraLast = last, showTopBar = false, tabState = tabState)
-                        }
+                        PingScoutTabs(controller, deep, internet, serial, connections, tabState)
                     }
                 }
             }
         }
+    }
+}
+
+/** Todas las pestañas de la app (se usa en la ventana y en las capturas de pantalla). */
+@Composable
+internal fun PingScoutTabs(
+    controller: NetworkController,
+    deep: DeepScanController,
+    internet: InternetController,
+    serial: SerialController,
+    connections: ConnectionsController,
+    tabState: androidx.compose.runtime.MutableState<Int>,
+) {
+    val english = LangState.english
+    val first = remember(english) {
+        listOf(
+            ExtraTab(t("Buscar todos los equipos", "Find all devices"), t("Buscar", "Find"), Icons.Filled.TravelExplore) { nav ->
+                DeepScanScreen(deep, controller, nav, onHelp = { nav.openTab(HELP_TITLE) })
+            },
+            ExtraTab("Internet", "Internet", Icons.Filled.Speed) { InternetScreen(internet) },
+            ExtraTab(t("Conexiones del PC", "PC connections"), t("Conexiones", "Connections"), Icons.Filled.Lan) {
+                ConnectionsScreen(connections)
+            },
+        )
+    }
+    val last = remember(english) {
+        listOf(
+            ExtraTab(t("Puerto serie (RS-232)", "Serial port (RS-232)"), t("Puerto serie", "Serial port"), Icons.Filled.Cable) { SerialScreen(serial) },
+            ExtraTab(HELP_TITLE, HELP_TITLE, Icons.AutoMirrored.Filled.HelpOutline) { HelpScreen() },
+        )
+    }
+    key(english) {
+        App(controller, extraFirst = first, extraLast = last, showTopBar = false, tabState = tabState)
     }
 }

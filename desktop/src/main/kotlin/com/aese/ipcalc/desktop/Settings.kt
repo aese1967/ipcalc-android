@@ -100,5 +100,10 @@ object WindowPrefs {
     }
 }
 
+/** Modo de capturas de pantalla (datos de ejemplo, sin tocar la red ni los puertos). */
+internal object Demo {
+    @Volatile var on = false
+}
+
 /** Título de la pestaña Ayuda (sirve para abrirla desde otras pantallas). */
 internal val HELP_TITLE: String get() = t("Ayuda", "Help")

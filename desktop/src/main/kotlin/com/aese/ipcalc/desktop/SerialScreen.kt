@@ -93,6 +93,7 @@ class SerialController(private val scope: CoroutineScope) {
     private var pollJob: Job? = null
 
     fun startPolling() {
+        if (Demo.on) return
         if (pollJob != null) return
         pollJob = scope.launch {
             while (isActive) {
@@ -132,19 +133,19 @@ class SerialController(private val scope: CoroutineScope) {
     var lineEnd by mutableStateOf(SerialCore.LineEnd.CRLF)
     var sendHex by mutableStateOf(false)
     var rxBytes by mutableStateOf(0L)
-        private set
+        internal set
     var txBytes by mutableStateOf(0L)
-        private set
+        internal set
     var connectedName by mutableStateOf<String?>(null)
-        private set
+        internal set
     var connectError by mutableStateOf<String?>(null)
         private set
     var signals by mutableStateOf<SerialIo.Signals?>(null)
-        private set
+        internal set
     var dtr by mutableStateOf(false)
-        private set
+        internal set
     var rts by mutableStateOf(false)
-        private set
+        internal set
     private var conn: SerialIo.Connection? = null
     private var signalJob: Job? = null
 

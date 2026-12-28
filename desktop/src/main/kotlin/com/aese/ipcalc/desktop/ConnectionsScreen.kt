@@ -98,6 +98,7 @@ class ConnectionsController(private val scope: CoroutineScope) {
     private val dnsAsked = HashSet<String>()
 
     fun start() {
+        if (Demo.on) return
         if (job != null) return
         job = scope.launch {
             while (isActive) {

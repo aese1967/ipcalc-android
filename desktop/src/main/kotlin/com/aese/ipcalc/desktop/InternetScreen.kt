@@ -53,7 +53,7 @@ class InternetController(private val scope: CoroutineScope, private val gateway:
 
     // ---------- IP pública ----------
     var publicIp by mutableStateOf<NetTools.PublicIp?>(null)
-        private set
+        internal set
     var publicBusy by mutableStateOf(false)
         private set
     var publicError by mutableStateOf<String?>(null)
@@ -72,7 +72,7 @@ class InternetController(private val scope: CoroutineScope, private val gateway:
 
     // ---------- DNS ----------
     var dnsResult by mutableStateOf<NetTools.DnsResult?>(null)
-        private set
+        internal set
     var dnsError by mutableStateOf<String?>(null)
         private set
 
@@ -89,15 +89,15 @@ class InternetController(private val scope: CoroutineScope, private val gateway:
     var speedRunning by mutableStateOf(false)
         private set
     var speedPhase by mutableStateOf("")
-        private set
+        internal set
     var speedFraction by mutableStateOf(0f)
         private set
     var latencyMs by mutableStateOf<Double?>(null)
-        private set
+        internal set
     var downMbps by mutableStateOf<Double?>(null)
-        private set
+        internal set
     var upMbps by mutableStateOf<Double?>(null)
-        private set
+        internal set
     var speedError by mutableStateOf<String?>(null)
         private set
     private var speedJob: Job? = null
@@ -134,7 +134,7 @@ class InternetController(private val scope: CoroutineScope, private val gateway:
     /** Muestras: tiempo en ms, o null si se perdió el paquete. */
     val samples = mutableStateListOf<Double?>()
     var pingHost by mutableStateOf("")
-        private set
+        internal set
     var pinging by mutableStateOf(false)
         private set
     private var pingProc: Process? = null
@@ -162,11 +162,11 @@ class InternetController(private val scope: CoroutineScope, private val gateway:
     // ---------- traceroute ----------
     val hops = mutableStateListOf<Diag.Hop>()
     var traceHost by mutableStateOf("")
-        private set
+        internal set
     var tracing by mutableStateOf(false)
         private set
     var traceTargetIp by mutableStateOf<String?>(null)
-        private set
+        internal set
     private var traceProc: Process? = null
 
     fun startTrace(host: String) {
