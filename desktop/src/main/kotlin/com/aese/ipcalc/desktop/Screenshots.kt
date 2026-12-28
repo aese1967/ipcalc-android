@@ -47,6 +47,8 @@ import java.time.LocalTime
  */
 object Screenshots {
 
+    private data class Shot(val name: String, val tab: Int, val theme: AppTheme, val height: Int = H)
+
     private const val W = 1280
     private const val H = 860
     private const val SCALE = 1.5f
@@ -67,25 +69,27 @@ object Screenshots {
         fillSerial(serial)
         fillConnections(connections)
 
+        val dark = AppTheme.values().first { it.isDark }
         val shots = listOf(
-            Triple("01-buscar-equipos", 0, AppTheme.LIGHT),
-            Triple("02-internet", 1, AppTheme.LIGHT),
-            Triple("03-conexiones", 2, AppTheme.LIGHT),
-            Triple("04-calculadora-ipv4", 3, AppTheme.LIGHT),
-            Triple("05-subredes", 5, AppTheme.LIGHT),
-            Triple("06-puerto-serie", 8, AppTheme.LIGHT),
-            Triple("07-ayuda", 9, AppTheme.LIGHT),
-            Triple("08-buscar-tema-oscuro", 0, AppTheme.values().first { it.isDark }),
+            Shot("01-buscar-equipos", 0, AppTheme.LIGHT, 1750),
+            Shot("02-internet", 1, AppTheme.LIGHT, 1900),
+            Shot("03-conexiones", 2, AppTheme.LIGHT, 1000),
+            Shot("04-calculadora-ipv4", 3, AppTheme.LIGHT),
+            Shot("05-subredes", 5, AppTheme.LIGHT),
+            Shot("06-puerto-serie", 8, AppTheme.LIGHT, 1250),
+            Shot("07-ayuda", 9, AppTheme.LIGHT),
+            Shot("08-buscar-tema-oscuro", 0, dark, 1750),
+            Shot("09-conexiones-tema-oscuro", 2, dark, 1000),
         )
         for (english in listOf(false, true)) {
             LangState.set(english)
             val lang = if (english) "en" else "es"
             deep.phase = com.aese.ipcalc.core.t("Búsqueda terminada", "Search finished")
             internet.speedPhase = com.aese.ipcalc.core.t("Prueba terminada", "Test finished")
-            for ((name, tab, theme) in shots) {
+            for ((name, tab, theme, height) in shots) {
                 ThemeState.current = theme
                 val file = File(out, "$lang/$name.png").apply { parentFile.mkdirs() }
-                runCatching { render(file, tab, controller, deep, internet, serial, connections) }
+                runCatching { render(file, tab, height, controller, deep, internet, serial, connections) }
                     .onFailure { System.err.println("Falló $name ($lang): $it"); it.printStackTrace() }
             }
         }
@@ -95,12 +99,12 @@ object Screenshots {
     }
 
     private fun render(
-        file: File, tab: Int, controller: NetworkController, deep: DeepScanController,
+        file: File, tab: Int, height: Int, controller: NetworkController, deep: DeepScanController,
         internet: InternetController, serial: SerialController, connections: ConnectionsController,
     ) {
         val tabState = mutableStateOf(tab)
         val scene = ImageComposeScene(
-            width = (W * SCALE).toInt(), height = (H * SCALE).toInt(), density = Density(SCALE),
+            width = (W * SCALE).toInt(), height = (height * SCALE).toInt(), density = Density(SCALE),
         ) {
             WindowFrame {
                 PingScoutTabs(controller, deep, internet, serial, connections, tabState)
@@ -242,7 +246,6 @@ object Screenshots {
             ConnCore.Conn("TCP", "192.168.1.34", 52233, "52.113.194.132", 443, ConnCore.ESTABLISHED, 7712),
             ConnCore.Conn("TCP", "192.168.1.34", 52240, "204.79.197.200", 443, ConnCore.ESTABLISHED, 5232),
             ConnCore.Conn("TCP", "192.168.1.34", 52012, "192.168.1.10", 445, ConnCore.ESTABLISHED, 4),
-            ConnCore.Conn("TCP", "192.168.1.34", 51990, "20.42.65.85", 443, ConnCore.TIME_WAIT, 0),
             ConnCore.Conn("TCP", "0.0.0.0", 135, "0.0.0.0", 0, ConnCore.LISTEN, 2876),
             ConnCore.Conn("TCP", "0.0.0.0", 445, "0.0.0.0", 0, ConnCore.LISTEN, 4),
             ConnCore.Conn("TCP", "0.0.0.0", 49664, "0.0.0.0", 0, ConnCore.LISTEN, 1044),
