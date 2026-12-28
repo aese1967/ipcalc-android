@@ -43,7 +43,7 @@ import java.time.LocalTime
 
 /**
  * Genera capturas de pantalla para la web con datos de ejemplo (no toca la red ni los puertos).
- * Uso: gradlew :desktop:screenshots  → desktop/build/screenshots/*.png
+ * Uso: gradlew :desktop:screenshots  → docs/screenshots/
  */
 object Screenshots {
 
