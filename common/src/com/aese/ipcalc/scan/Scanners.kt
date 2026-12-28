@@ -1,5 +1,7 @@
 package com.aese.ipcalc.scan
 
+import com.aese.ipcalc.core.t
+
 import com.aese.ipcalc.core.Ipv4
 import com.aese.ipcalc.core.Ipv4Network
 import kotlinx.coroutines.Dispatchers
@@ -86,7 +88,7 @@ object LanScanner {
                                 hostname = name,
                                 mac = mac,
                                 vendor = d.vendor ?: Oui.vendor(mac),
-                                details = (d.details + listOfNotNull(nb?.group?.let { "Grupo: $it" })).distinct(),
+                                details = (d.details + listOfNotNull(nb?.group?.let { t("Grupo: $it", "Group: $it") })).distinct(),
                             )
                         )
                     }

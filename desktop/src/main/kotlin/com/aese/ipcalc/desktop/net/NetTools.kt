@@ -1,5 +1,7 @@
 package com.aese.ipcalc.desktop.net
 
+import com.aese.ipcalc.core.t
+
 import com.aese.ipcalc.scan.OS
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -27,17 +29,26 @@ object NetTools {
         val info = runCatching { get("https://ipinfo.io/json") }.getOrNull()
         val ip = info?.let { Diag.jsonField(it, "ip") }
             ?: Diag.jsonField(get("https://api.ipify.org?format=json"), "ip")
-            ?: error("No se pudo obtener la IP pública")
+            ?: error(t("No se pudo obtener la IP pública", "Could not get the public IP"))
         val org = info?.let { Diag.jsonField(it, "org") }?.replace(Regex("^AS\\d+\\s+"), "")
         val place = info?.let { listOfNotNull(Diag.jsonField(it, "city"), Diag.jsonField(it, "region"), Diag.jsonField(it, "country")).filter { s -> s.isNotBlank() }.distinct().joinToString(", ") }
         return PublicIp(ip, org, place?.ifBlank { null })
+    }
+
+    /** Empresa y ubicación de una IP pública (ipinfo.io). Solo se llama cuando el usuario lo pide. */
+    fun ipOwner(ip: String): PublicIp {
+        val info = get("https://ipinfo.io/$ip/json")
+        val org = Diag.jsonField(info, "org")?.replace(Regex("^AS\\d+\\s+"), "")
+        val place = listOfNotNull(Diag.jsonField(info, "city"), Diag.jsonField(info, "region"), Diag.jsonField(info, "country"))
+            .filter { it.isNotBlank() }.distinct().joinToString(", ")
+        return PublicIp(ip, org ?: Diag.jsonField(info, "hostname"), place.ifBlank { null })
     }
 
     data class DnsResult(val query: String, val addresses: List<String>, val reverse: String?, val ms: Long)
 
     fun dns(name: String): DnsResult {
         val q = name.trim().removePrefix("http://").removePrefix("https://").substringBefore('/')
-        require(q.isNotEmpty()) { "Escribe un dominio, por ejemplo google.com" }
+        require(q.isNotEmpty()) { t("Escribe un dominio, por ejemplo google.com", "Enter a domain, for example google.com") }
         val t0 = System.nanoTime()
         val addrs = InetAddress.getAllByName(q).map { it.hostAddress.substringBefore('%') }.distinct()
         val ms = (System.nanoTime() - t0) / 1_000_000
@@ -121,7 +132,7 @@ object NetTools {
             if (el >= seconds || cancelled() || workers.none { it.isAlive }) break
         }
         stop.set(true)
-        if (bytes.get() == 0L) error("No se pudo conectar con el servidor de prueba (speed.cloudflare.com)")
+        if (bytes.get() == 0L) error(t("No se pudo conectar con el servidor de prueba (speed.cloudflare.com)", "Could not connect to the test server (speed.cloudflare.com)"))
         return mbps
     }
 

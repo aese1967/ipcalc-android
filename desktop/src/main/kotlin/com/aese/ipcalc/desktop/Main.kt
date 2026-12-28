@@ -17,6 +17,12 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Cable
+import androidx.compose.material.icons.filled.Lan
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.snapshotFlow
+import com.aese.ipcalc.core.t
+import kotlinx.coroutines.delay
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -49,7 +55,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val HELP_TITLE = "Ayuda"
 
 /** Botón de la barra superior para elegir uno de los 4 temas de color. */
 @Composable
@@ -58,7 +63,7 @@ internal fun ThemePicker() {
     val onPick: (AppTheme) -> Unit = { ThemeState.set(it) }
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Filled.Palette, contentDescription = "Tema de color") }
+        IconButton(onClick = { open = true }) { Icon(Icons.Filled.Palette, contentDescription = t("Tema de color", "Color theme")) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             AppTheme.entries.forEach { t ->
                 DropdownMenuItem(
@@ -89,25 +94,38 @@ fun main() = application {
     val theme = ThemeState.current
     val internet = remember { InternetController(scope) { runCatching { platform.readLocal()?.gateway }.getOrNull() } }
     val serial = remember { SerialController(scope) }
-    val first = remember {
+    val connections = remember { ConnectionsController(scope) }
+    val english = LangState.english
+    val first = remember(english) {
         listOf(
-            ExtraTab("Buscar todos los equipos", "Buscar", Icons.Filled.TravelExplore) { nav ->
+            ExtraTab(t("Buscar todos los equipos", "Find all devices"), t("Buscar", "Find"), Icons.Filled.TravelExplore) { nav ->
                 DeepScanScreen(deep, controller, nav, onHelp = { nav.openTab(HELP_TITLE) })
             },
             ExtraTab("Internet", "Internet", Icons.Filled.Speed) { InternetScreen(internet) },
+            ExtraTab(t("Conexiones del PC", "PC connections"), t("Conexiones", "Connections"), Icons.Filled.Lan) {
+                ConnectionsScreen(connections)
+            },
         )
     }
-    val last = remember {
+    val last = remember(english) {
         listOf(
-            ExtraTab("Puerto serie (RS-232)", "Puerto serie", Icons.Filled.Cable) { SerialScreen(serial) },
-            ExtraTab(HELP_TITLE, "Ayuda", Icons.AutoMirrored.Filled.HelpOutline) { HelpScreen() },
+            ExtraTab(t("Puerto serie (RS-232)", "Serial port (RS-232)"), t("Puerto serie", "Serial port"), Icons.Filled.Cable) { SerialScreen(serial) },
+            ExtraTab(HELP_TITLE, HELP_TITLE, Icons.AutoMirrored.Filled.HelpOutline) { HelpScreen() },
         )
+    }
+    val tabState = remember { mutableStateOf(0) }
+    val windowState = remember { WindowPrefs.initial() }
+    LaunchedEffect(windowState) {
+        snapshotFlow { Triple(windowState.size, windowState.position, windowState.placement) }
+            .collect { delay(800); WindowPrefs.save(windowState) }
     }
     DisposableEffect(Unit) {
         onDispose {
             deep.dispose()
             internet.dispose()
             serial.dispose()
+            connections.dispose()
+            WindowPrefs.save(windowState)
             DesktopNotifier.dispose()
             controller.dispose()
             scope.cancel()
@@ -129,17 +147,19 @@ fun main() = application {
         },
         title = "$APP_NAME  ·  v$APP_VERSION",
         icon = hqPainter("icon.png"),
-        state = rememberWindowState(size = DpSize(800.dp, 900.dp)),
+        state = windowState,
     ) {
         MaterialTheme(colorScheme = theme.scheme) {
             CompositionLocalProvider(LocalAppTheme provides theme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     if (closing) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Restaurando tu configuración de red antes de cerrar…\nAcepta el permiso de administrador si Windows lo pide.")
+                            Text(t("Restaurando tu configuración de red antes de cerrar…\nAcepta el permiso de administrador si Windows lo pide.", "Restoring your network settings before closing…\nAccept the administrator prompt if Windows shows it."))
                         }
                     } else {
-                        App(controller, extraFirst = first, extraLast = last, showTopBar = false)
+                        key(english) {
+                            App(controller, extraFirst = first, extraLast = last, showTopBar = false, tabState = tabState)
+                        }
                     }
                 }
             }

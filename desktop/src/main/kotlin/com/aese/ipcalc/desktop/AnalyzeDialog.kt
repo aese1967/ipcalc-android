@@ -1,5 +1,7 @@
 package com.aese.ipcalc.desktop
 
+import com.aese.ipcalc.core.t
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,11 +55,11 @@ fun AnalyzeDialog(ip: String, vendor: String?, onClose: () -> Unit) {
             running = true; report = null; checked = 0
             scope.launch {
                 try {
-                    phase = "Midiendo respuesta (TTL)…"
+                    phase = t("Midiendo respuesta (TTL)…", "Measuring response (TTL)…")
                     val ttl = withContext(Dispatchers.IO) { ServiceProbe.pingTtl(ip) }
-                    phase = "Revisando ${ServiceProbe.PORTS.size} puertos…"
+                    phase = t("Revisando ${ServiceProbe.PORTS.size} puertos…", "Checking ${ServiceProbe.PORTS.size} ports…")
                     val r = withContext(Dispatchers.IO) {
-                        ServiceProbe.analyze(ip, ttl, vendor, isCancelled = { cancelled }) { d, t -> checked = d; total = t }
+                        ServiceProbe.analyze(ip, ttl, vendor, isCancelled = { cancelled }) { d, tot -> checked = d; total = tot }
                     }
                     if (!cancelled) { Analyses.results[ip] = r; report = r }
                 } finally {
@@ -70,21 +72,21 @@ fun AnalyzeDialog(ip: String, vendor: String?, onClose: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Analizar $ip") },
+        title = { Text(t("Analizar $ip", "Analyze $ip")) },
         text = {
             Column(Modifier.width(560.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val r = report
                 if (running || r == null) {
                     Hint(phase)
                     LinearProgressIndicator(progress = { if (total == 0) 0f else checked.toFloat() / total }, modifier = Modifier.fillMaxWidth())
-                    Hint("Esto tarda unos segundos. Solo se conecta a los puertos, no cambia nada en el equipo.")
+                    Hint(t("Esto tarda unos segundos. Solo se conecta a los puertos, no cambia nada en el equipo.", "This takes a few seconds. It only connects to the ports and changes nothing on the device."))
                 } else {
-                    Text("Tipo probable: ${r.deviceType}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    Text("Sistema probable: ${r.os}", fontWeight = FontWeight.SemiBold)
-                    if (r.reasons.isNotEmpty()) Hint("Por qué: " + r.reasons.joinToString(", "))
+                    Text(t("Tipo probable: ${r.deviceType}", "Probable type: ${r.deviceType}"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Text(t("Sistema probable: ${r.os}", "Probable OS: ${r.os}"), fontWeight = FontWeight.SemiBold)
+                    if (r.reasons.isNotEmpty()) Hint(t("Por qué: ", "Why: ") + r.reasons.joinToString(", "))
                     Text(
-                        if (r.open.isEmpty()) "No hay puertos abiertos de los ${ServiceProbe.PORTS.size} revisados."
-                        else "Puertos abiertos (${r.open.size}):",
+                        if (r.open.isEmpty()) t("No hay puertos abiertos de los ${ServiceProbe.PORTS.size} revisados.", "None of the ${ServiceProbe.PORTS.size} checked ports is open.")
+                        else t("Puertos abiertos (${r.open.size}):", "Open ports (${r.open.size}):"),
                         fontWeight = FontWeight.SemiBold,
                     )
                     Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -96,17 +98,17 @@ fun AnalyzeDialog(ip: String, vendor: String?, onClose: () -> Unit) {
                                     p.banner?.let { MonoText(it, size = 11) }
                                 }
                                 if (p.port in WEB_PORTS) {
-                                    TextButton(onClick = { openInBrowser(webUrl(ip, p.port)) }) { Text("Abrir") }
+                                    TextButton(onClick = { openInBrowser(webUrl(ip, p.port)) }) { Text(t("Abrir", "Open")) }
                                 }
                             }
                         }
                     }
-                    Hint("Es una estimación (como nmap): un firewall puede ocultar puertos y algunos equipos imitan a otros.")
+                    Hint(t("Es una estimación (como nmap): un firewall puede ocultar puertos y algunos equipos imitan a otros.", "It is an estimate (like nmap): a firewall can hide ports and some devices imitate others."))
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Cerrar") } },
-        dismissButton = { TextButton(onClick = { round++ }, enabled = !running) { Text("Analizar de nuevo") } },
+        confirmButton = { TextButton(onClick = onClose) { Text(t("Cerrar", "Close")) } },
+        dismissButton = { TextButton(onClick = { round++ }, enabled = !running) { Text(t("Analizar de nuevo", "Analyze again")) } },
     )
 }
 
@@ -117,4 +119,45 @@ private fun webUrl(ip: String, port: Int) = when (port) {
     443 -> "https://$ip"
     5001, 8443 -> "https://$ip:$port"
     else -> "http://$ip:$port"
+}
+
+/** "Analizar todos": analiza la lista completa, de a 3 equipos a la vez. */
+object BulkAnalysis {
+    var running by mutableStateOf(false)
+        private set
+    var done by mutableStateOf(0)
+        private set
+    var total by mutableStateOf(0)
+        private set
+    @Volatile private var cancelled = false
+
+    fun start(scope: kotlinx.coroutines.CoroutineScope, targets: List<Pair<String, String?>>) {
+        if (running || targets.isEmpty()) return
+        running = true; done = 0; total = targets.size; cancelled = false
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val pool = java.util.concurrent.Executors.newFixedThreadPool(3)
+                    try {
+                        targets.map { (ip, vendor) ->
+                            pool.submit {
+                                if (!cancelled) {
+                                    val ttl = ServiceProbe.pingTtl(ip)
+                                    val r = ServiceProbe.analyze(ip, ttl, vendor, isCancelled = { cancelled })
+                                    if (!cancelled) scope.launch { Analyses.results[ip] = r }
+                                }
+                                scope.launch { done++ }
+                            }
+                        }.forEach { runCatching { it.get() } }
+                    } finally {
+                        pool.shutdownNow()
+                    }
+                }
+            } finally {
+                running = false
+            }
+        }
+    }
+
+    fun cancel() { cancelled = true }
 }

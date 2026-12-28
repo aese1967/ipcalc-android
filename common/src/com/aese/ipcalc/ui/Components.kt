@@ -1,5 +1,7 @@
 package com.aese.ipcalc.ui
 
+import com.aese.ipcalc.core.t
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,7 +61,7 @@ fun ResultRow(label: String, value: String, mono: Boolean = true) {
             .fillMaxWidth()
             .clickable {
                 clipboard.setText(AnnotatedString(value))
-                notify("Copiado: $value")
+                notify(t("Copiado: $value", "Copied: $value"))
             }
             .padding(vertical = 4.dp)
     ) {

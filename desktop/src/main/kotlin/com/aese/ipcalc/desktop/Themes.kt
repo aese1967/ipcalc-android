@@ -1,5 +1,6 @@
 package com.aese.ipcalc.desktop
 
+import com.aese.ipcalc.core.t
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -19,7 +20,7 @@ object Brand {
 }
 
 /** Los 4 temas de color de la interfaz, basados en la paleta oficial. */
-enum class AppTheme(val title: String, val isDark: Boolean, val scheme: ColorScheme) {
+enum class AppTheme(private val es: String, val isDark: Boolean, val scheme: ColorScheme) {
     LIGHT(
         "Claro", false,
         lightColorScheme(
@@ -84,6 +85,13 @@ enum class AppTheme(val title: String, val isDark: Boolean, val scheme: ColorSch
             outline = Color(0xFF5B677A), outlineVariant = Color(0xFF263042),
         ),
     );
+
+    val title: String get() = when (this) {
+        LIGHT -> t("Claro", "Light")
+        DARK -> t("Oscuro", "Dark")
+        EMERALD -> t("Esmeralda", "Emerald")
+        MIDNIGHT -> t("Medianoche", "Midnight")
+    }
 
     /** Color principal para mostrar en el selector. */
     val swatch: Color get() = scheme.primary

@@ -1,5 +1,7 @@
 package com.aese.ipcalc.desktop.serial
 
+import com.aese.ipcalc.core.t
+
 import com.fazecast.jSerialComm.SerialPort
 import java.io.Closeable
 
@@ -23,19 +25,26 @@ object SerialIo {
         }
     }
 
-    enum class Parity(val title: String, val code: Int) {
-        NONE("Ninguna (N)", SerialPort.NO_PARITY), EVEN("Par (E)", SerialPort.EVEN_PARITY), ODD("Impar (O)", SerialPort.ODD_PARITY),
-        MARK("Marca (M)", SerialPort.MARK_PARITY), SPACE("Espacio (S)", SerialPort.SPACE_PARITY),
+    enum class Parity(private val es: String, private val en: String, val code: Int) {
+        NONE("Ninguna (N)", "None (N)", SerialPort.NO_PARITY), EVEN("Par (E)", "Even (E)", SerialPort.EVEN_PARITY),
+        ODD("Impar (O)", "Odd (O)", SerialPort.ODD_PARITY), MARK("Marca (M)", "Mark (M)", SerialPort.MARK_PARITY),
+        SPACE("Espacio (S)", "Space (S)", SerialPort.SPACE_PARITY);
+
+        val title: String get() = t(es, en)
     }
 
-    enum class StopBits(val title: String, val code: Int) {
-        ONE("1", SerialPort.ONE_STOP_BIT), ONE_HALF("1,5", SerialPort.ONE_POINT_FIVE_STOP_BITS), TWO("2", SerialPort.TWO_STOP_BITS),
+    enum class StopBits(private val label: String, val code: Int) {
+        ONE("1", SerialPort.ONE_STOP_BIT), ONE_HALF("1,5", SerialPort.ONE_POINT_FIVE_STOP_BITS), TWO("2", SerialPort.TWO_STOP_BITS);
+
+        val title: String get() = if (this == ONE_HALF) t("1,5", "1.5") else label
     }
 
-    enum class Flow(val title: String, val code: Int) {
-        NONE("Ninguno", SerialPort.FLOW_CONTROL_DISABLED),
+    enum class Flow(private val label: String, val code: Int) {
+        NONE("", SerialPort.FLOW_CONTROL_DISABLED),
         RTS_CTS("Hardware (RTS/CTS)", SerialPort.FLOW_CONTROL_RTS_ENABLED or SerialPort.FLOW_CONTROL_CTS_ENABLED),
-        XON_XOFF("Software (XON/XOFF)", SerialPort.FLOW_CONTROL_XONXOFF_IN_ENABLED or SerialPort.FLOW_CONTROL_XONXOFF_OUT_ENABLED),
+        XON_XOFF("Software (XON/XOFF)", SerialPort.FLOW_CONTROL_XONXOFF_IN_ENABLED or SerialPort.FLOW_CONTROL_XONXOFF_OUT_ENABLED);
+
+        val title: String get() = if (this == NONE) t("Ninguno", "None") else label
     }
 
     data class Settings(
@@ -53,10 +62,10 @@ object SerialIo {
 
     /** Nombre del chip del adaptador USB-serie según su VID/PID. */
     fun chipName(vid: Int, pid: Int): String? = when (vid) {
-        0x0403 -> "adaptador FTDI"
-        0x067B -> "adaptador Prolific PL2303"
-        0x1A86 -> if (pid == 0x7523 || pid == 0x5523) "adaptador CH340" else "adaptador WCH (CH34x)"
-        0x10C4 -> "adaptador Silicon Labs CP210x"
+        0x0403 -> "FTDI"
+        0x067B -> "Prolific PL2303"
+        0x1A86 -> if (pid == 0x7523 || pid == 0x5523) "CH340" else "WCH CH34x"
+        0x10C4 -> "Silicon Labs CP210x"
         0x2341, 0x2A03 -> "Arduino"
         0x0483 -> "STMicroelectronics (STM32)"
         0x303A -> "Espressif (ESP32)"
@@ -88,8 +97,8 @@ object SerialIo {
         port.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, readTimeoutMs, 0)
         if (!port.openPort()) {
             throw IllegalStateException(
-                "No se pudo abrir $name. Puede estar en uso por otro programa (Arduino IDE, PuTTY, otra ventana de PingScout) " +
-                    "o el adaptador se desconectó. (error ${port.lastErrorCode})"
+                t("No se pudo abrir $name. Puede estar en uso por otro programa (Arduino IDE, PuTTY, otra ventana de PingScout) ", "Could not open $name. It may be in use by another program (Arduino IDE, PuTTY, another PingScout window) ") +
+                    t("o el adaptador se desconectó. (error ${port.lastErrorCode})", "or the adapter was unplugged. (error ${port.lastErrorCode})")
             )
         }
         return port
@@ -115,7 +124,7 @@ object SerialIo {
                 when {
                     n > 0 -> framer.feed(buf, n).forEach(onData)
                     n == 0 -> framer.idle()?.let(onData)
-                    else -> { if (open) error = "Se perdió la conexión con $name (¿se desconectó el cable USB?)"; break }
+                    else -> { if (open) error = t("Se perdió la conexión con $name (¿se desconectó el cable USB?)", "Lost the connection to $name (was the USB cable unplugged?)"); break }
                 }
             }
             framer.idle()?.let(onData)
@@ -210,9 +219,9 @@ object SerialIo {
             val rc = follows({ port.setRTS() }, { port.clearRTS() }, { port.cts })
             val dd = follows({ port.setDTR() }, { port.clearDTR() }, { port.dsr || port.dcd })
             val detail = when {
-                ok -> "Todo lo enviado volvió igual: el puerto y el cable funcionan."
-                got.isEmpty() -> "No volvió nada. Revisa que el puente entre los pines 2 y 3 esté bien hecho, o el adaptador puede estar dañado."
-                else -> "Volvieron ${got.size} de ${pattern.size} bytes con diferencias: posible cable defectuoso, ruido o adaptador con problemas."
+                ok -> t("Todo lo enviado volvió igual: el puerto y el cable funcionan.", "Everything sent came back the same: the port and cable work.")
+                got.isEmpty() -> t("No volvió nada. Revisa que el puente entre los pines 2 y 3 esté bien hecho, o el adaptador puede estar dañado.", "Nothing came back. Check the jumper between pins 2 and 3, or the adapter may be damaged.")
+                else -> t("Volvieron ${got.size} de ${pattern.size} bytes con diferencias: posible cable defectuoso, ruido o adaptador con problemas.", "${got.size} of ${pattern.size} bytes came back with differences: possibly a faulty cable, noise or a bad adapter.")
             }
             return LoopResult(ok, pattern.size, got.size, rc, dd, detail)
         } finally {

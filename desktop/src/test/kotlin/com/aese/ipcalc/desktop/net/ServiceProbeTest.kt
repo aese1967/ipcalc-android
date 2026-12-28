@@ -33,4 +33,11 @@ class ServiceProbeTest {
         server.close()
         assertFalse(ServiceProbe.isOpen("127.0.0.1", server.localPort, 300))
     }
+
+    @Test fun certificate() {
+        assertEquals(
+            "TLS: HP LaserJet M404 · HP Inc. · printer.local (emitido por HP Inc. CA)",
+            ServiceProbe.certSummary("CN=HP LaserJet M404,O=HP Inc.", "CN=x,O=HP Inc. CA", listOf("printer.local", "HP LaserJet M404")),
+        )
+    }
 }

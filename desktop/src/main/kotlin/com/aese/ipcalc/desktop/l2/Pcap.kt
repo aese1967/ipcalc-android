@@ -1,5 +1,7 @@
 package com.aese.ipcalc.desktop.l2
 
+import com.aese.ipcalc.core.t
+
 import com.sun.jna.Library
 import com.sun.jna.Memory
 import com.sun.jna.Native
@@ -111,13 +113,13 @@ object Pcap {
                 last = t
             }
         }
-        loadError = if (Platform.isWindows()) "Npcap no está instalado" else "libpcap no está instalado (${last?.message})"
+        loadError = if (Platform.isWindows()) t("Npcap no está instalado", "Npcap is not installed") else t("libpcap no está instalado (${last?.message})", "libpcap is not installed (${last?.message})")
         return null
     }
 
     fun version(): String? = lib?.let { runCatching { it.pcap_lib_version() }.getOrNull() }
 
-    private fun require(): PcapLib = lib ?: throw PcapException(loadError ?: "Npcap no está instalado")
+    private fun require(): PcapLib = lib ?: throw PcapException(loadError ?: t("Npcap no está instalado", "Npcap is not installed"))
 
     /** Lista de tarjetas. Las que tienen IPv4 y no son loopback van primero. */
     fun devices(): List<CaptureDevice> {
@@ -214,8 +216,8 @@ object Pcap {
 
     private fun friendly(msg: String, rc: Int): String = when {
         rc == -8 || msg.contains("permission", true) || msg.contains("access", true) || msg.contains("denied", true) ->
-            "Sin permiso para usar la tarjeta. Abre el programa como administrador (clic derecho › Ejecutar como administrador) " +
-                "o reinstala Npcap sin la opción \"Restrict Npcap driver's access to Administrators only\". ($msg)"
+            t("Sin permiso para usar la tarjeta. Abre el programa como administrador (clic derecho › Ejecutar como administrador) ", "No permission to use the adapter. Run the program as administrator (right click › Run as administrator) ") +
+                t("o reinstala Npcap sin la opción \"Restrict Npcap driver's access to Administrators only\". ($msg)", "or reinstall Npcap without the option \"Restrict Npcap driver's access to Administrators only\". ($msg)")
         else -> msg
     }
 
@@ -245,7 +247,7 @@ object Pcap {
         @Synchronized
         fun send(frame: ByteArray) {
             if (closed) return
-            if (l.pcap_sendpacket(p, frame, frame.size) != 0) throw PcapException("No se pudo enviar: " + l.pcap_geterr(p))
+            if (l.pcap_sendpacket(p, frame, frame.size) != 0) throw PcapException(t("No se pudo enviar: ", "Could not send: ") + l.pcap_geterr(p))
         }
 
         @Synchronized

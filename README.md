@@ -62,6 +62,10 @@ La versión de Windows se llama **PingScout by SouthDevs** (logos e icono en `de
 
 **Puerto serie (RS-232)**: detecta los puertos COM (chip CH340/FTDI/Prolific/CP210x/Arduino, aviso al enchufar), terminal con velocidad/bits/paridad/parada/flujo, vista texto o HEX con hora, envío de texto (CR/LF) o bytes HEX, señales CTS/DSR/DCD/RI y DTR/RTS, BREAK, guardar registro, detección automática de velocidad, prueba de lazo (pines 2-3) y Modbus RTU (leer registros 03/04 y buscar esclavos). Usa [jSerialComm](https://fazecast.github.io/jSerialComm/).
 
+**Conexiones** (como TCPView): todas las conexiones TCP/UDP del PC con programa, icono y PID, IP/puerto local y remoto, nombre remoto y estado; se actualiza cada segundo (nuevas en verde, cerradas en rojo), filtros, búsqueda, exportar a Excel, "¿De quién es esta IP?" (ipinfo.io, solo al pulsar), cerrar conexión y terminar programa (con confirmación y permiso de administrador). Lee las tablas de Windows con `GetExtendedTcpTable`/`GetExtendedUdpTable` (iphlpapi), así funciona igual en Windows en español o inglés.
+
+**Idioma**: español o inglés (botón ES/EN junto al de temas); la primera vez sigue al idioma de Windows. La app Android queda en español.
+
 **Equipos nuevos**: la primera búsqueda guarda los equipos como conocidos; después los nuevos salen marcados NUEVO y Windows muestra un aviso.
 
 **Ayuda**: guía paso a paso para principiantes.

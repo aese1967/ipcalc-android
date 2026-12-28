@@ -56,6 +56,40 @@ object KnownDevices {
     }
 }
 
+/**
+ * Nombres que el usuario le pone a sus equipos ("Impresora oficina"), por MAC.
+ * Archivo: %APPDATA%\PingScout by SouthDevs\nombres.properties
+ */
+object DeviceNames {
+    private val file: File by lazy {
+        val base = System.getenv("APPDATA")?.let { File(it) } ?: File(System.getProperty("user.home"))
+        File(base, "PingScout by SouthDevs").apply { mkdirs() }.resolve("nombres.properties")
+    }
+
+    /** MAC (minúsculas) → nombre. Es estado de Compose: la interfaz se actualiza sola. */
+    val names = androidx.compose.runtime.mutableStateMapOf<String, String>().apply {
+        runCatching {
+            if (file.exists()) {
+                val p = Properties()
+                file.reader(Charsets.UTF_8).use { p.load(it) }
+                p.forEach { (k, v) -> put(k.toString(), v.toString()) }
+            }
+        }
+    }
+
+    fun of(mac: String): String? = names[mac.lowercase()]
+
+    fun set(mac: String, name: String) {
+        val k = mac.lowercase()
+        if (name.isBlank()) names.remove(k) else names[k] = name.trim()
+        runCatching {
+            val p = Properties()
+            names.forEach { (m, n) -> p[m] = n }
+            file.writer(Charsets.UTF_8).use { p.store(it, "PingScout by SouthDevs - nombres de equipos (MAC=nombre)") }
+        }
+    }
+}
+
 /** Aviso de Windows (notificación junto al reloj). */
 object DesktopNotifier {
     private var icon: TrayIcon? = null

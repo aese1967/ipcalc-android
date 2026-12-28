@@ -1,5 +1,7 @@
 package com.aese.ipcalc.desktop.l2
 
+import com.aese.ipcalc.core.t
+
 /**
  * Algo que se vio en el cable: una MAC y lo que se aprendió de ella.
  * Solo se generan observaciones de tramas que no atraviesan routers (ARP, broadcast,
@@ -108,7 +110,7 @@ object Frames {
         if (spa == 0) {
             // Sondeo ARP (RFC 5227): el equipo comprueba si una IP está libre antes de usarla
             return if (op == 1 && tpa != 0) listOf(
-                Observation(sha, "ARP sondeo", detail = "Comprobó si ${ip4(tpa)} está libre (va a usar esa IP)", vlan = vlan)
+                Observation(sha, "ARP sondeo", detail = t("Comprobó si ${ip4(tpa)} está libre (va a usar esa IP)", "Checked whether ${ip4(tpa)} is free (it is about to use that IP)"), vlan = vlan)
             ) else emptyList()
         }
         val proto = when {
@@ -210,8 +212,8 @@ object Frames {
                 Observation(
                     chaddr, "DHCP", ipv4 = if (ciaddr != 0) ip else null, name = strOpt(12), vlan = vlan,
                     detail = listOfNotNull(
-                        "DHCP $msg" + (if (ciaddr == 0 && ip != null) " (pide ${ip})" else ""),
-                        vendor?.let { "cliente: $it" },
+                        "DHCP $msg" + (if (ciaddr == 0 && ip != null) t(" (pide ${ip})", " (asks for ${ip})") else ""),
+                        vendor?.let { t("cliente: $it", "client: $it") },
                     ).joinToString(" · "),
                 )
             )
@@ -222,12 +224,12 @@ object Frames {
             val list = mutableListOf(
                 Observation(
                     src, "Servidor DHCP", ipv4 = if (srcIp != 0) ip4(srcIp) else server, vlan = vlan,
-                    detail = "Servidor DHCP: reparte " + ip4(yiaddr) +
-                        (mask?.let { " máscara $it" } ?: "") + (router?.let { " puerta de enlace $it" } ?: ""),
+                    detail = t("Servidor DHCP: reparte ", "DHCP server: hands out ") + ip4(yiaddr) +
+                        (mask?.let { t(" máscara $it", " mask $it") } ?: "") + (router?.let { t(" puerta de enlace $it", " gateway $it") } ?: ""),
                 )
             )
             if (msg == "ACK" && yiaddr != 0 && chaddr != src) {
-                list += Observation(chaddr, "DHCP", ipv4 = ip4(yiaddr), vlan = vlan, detail = "Recibió ${ip4(yiaddr)} por DHCP de $server")
+                list += Observation(chaddr, "DHCP", ipv4 = ip4(yiaddr), vlan = vlan, detail = t("Recibió ${ip4(yiaddr)} por DHCP de $server", "Got ${ip4(yiaddr)} by DHCP from $server"))
             }
             list
         }
@@ -268,11 +270,11 @@ object Frames {
                 2 -> if (len > 1) {
                     val sub = u8(f, v)
                     val port = if (sub == 3 && len == 7) mac(f, v + 1) else text(f, v + 1, len - 1)
-                    if (port.isNotEmpty()) details += "LLDP: puerto $port"
+                    if (port.isNotEmpty()) details += t("LLDP: puerto $port", "LLDP: port $port")
                 }
-                4 -> text(f, v, len).takeIf { it.isNotEmpty() }?.let { details += "Descripción de puerto: $it" }
+                4 -> text(f, v, len).takeIf { it.isNotEmpty() }?.let { details += t("Descripción de puerto: $it", "Port description: $it") }
                 5 -> name = text(f, v, len).takeIf { it.isNotEmpty() }
-                6 -> text(f, v, len).takeIf { it.isNotEmpty() }?.let { details += "Sistema: ${it.take(80)}" }
+                6 -> text(f, v, len).takeIf { it.isNotEmpty() }?.let { details += t("Sistema: ${it.take(80)}", "System: ${it.take(80)}") }
                 8 -> if (len >= 6) {
                     val alen = u8(f, v) // incluye el subtipo
                     val sub = u8(f, v + 1)
@@ -312,13 +314,13 @@ object Frames {
                         a += 4 + pl + alen
                     }
                 }
-                0x0003 -> details += "CDP: puerto ${text(f, v, vl)}"
-                0x0006 -> details += "Modelo: ${text(f, v, vl)}"
+                0x0003 -> details += t("CDP: puerto ${text(f, v, vl)}", "CDP: port ${text(f, v, vl)}")
+                0x0006 -> details += t("Modelo: ${text(f, v, vl)}", "Model: ${text(f, v, vl)}")
                 0x000a -> if (vl >= 2) native = u16(f, v)
             }
             o += len
         }
-        native?.let { details += "VLAN nativa $it" }
+        native?.let { details += t("VLAN nativa $it", "Native VLAN $it") }
         val d = details.joinToString(" · ").ifEmpty { null }
         val distinct = ips.distinct()
         if (distinct.isEmpty()) return listOf(Observation(src, "CDP", name = name, detail = d, vlan = vlan))

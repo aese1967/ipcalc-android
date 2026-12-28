@@ -1,5 +1,7 @@
 package com.aese.ipcalc.ui
 
+import com.aese.ipcalc.core.t
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,7 +42,7 @@ fun Ipv6Screen() {
         InputField(
             value = input,
             onChange = { input = it },
-            label = "Dirección IPv6 / prefijo",
+            label = t("Dirección IPv6 / prefijo", "IPv6 address / prefix"),
             placeholder = "2001:db8::1/64",
             error = (parsed as? ParseResult.Error)?.message,
         )
@@ -52,37 +54,37 @@ fun Ipv6Screen() {
         if (parsed is ParseResult.Ok) {
             val n = parsed.value
             parsed.note?.let { Hint(it) }
-            SectionCard("Resultado") {
-                ResultRow("Comprimida", Ipv6.compressed(n.address))
-                ResultRow("Expandida", Ipv6.expanded(n.address))
-                ResultRow("Prefijo", "/${n.prefix}")
-                ResultRow("Red", n.cidr())
-                ResultRow("Primera dirección", Ipv6.compressed(n.network))
-                ResultRow("Última dirección", Ipv6.compressed(n.last))
-                ResultRow("Máscara", Ipv6.compressed(Ipv6.mask(n.prefix)))
-                ResultRow("Total direcciones", formatBig(n.totalAddresses))
-                ResultRow("Tipo", Ipv6.addressType(n.address), mono = false)
+            SectionCard(t("Resultado", "Result")) {
+                ResultRow(t("Comprimida", "Compressed"), Ipv6.compressed(n.address))
+                ResultRow(t("Expandida", "Expanded"), Ipv6.expanded(n.address))
+                ResultRow(t("Prefijo", "Prefix"), "/${n.prefix}")
+                ResultRow(t("Red", "Network"), n.cidr())
+                ResultRow(t("Primera dirección", "First address"), Ipv6.compressed(n.network))
+                ResultRow(t("Última dirección", "Last address"), Ipv6.compressed(n.last))
+                ResultRow(t("Máscara", "Mask"), Ipv6.compressed(Ipv6.mask(n.prefix)))
+                ResultRow(t("Total direcciones", "Total addresses"), formatBig(n.totalAddresses))
+                ResultRow(t("Tipo", "Type"), Ipv6.addressType(n.address), mono = false)
                 if (n.prefix <= 64) {
-                    ResultRow("Subredes /64", formatBig(java.math.BigInteger.ONE.shiftLeft(64 - n.prefix)))
+                    ResultRow(t("Subredes /64", "/64 subnets"), formatBig(java.math.BigInteger.ONE.shiftLeft(64 - n.prefix)))
                 }
-                ResultRow("PTR inverso", Ipv6.reversePointer(n.address))
+                ResultRow(t("PTR inverso", "Reverse PTR"), Ipv6.reversePointer(n.address))
             }
 
-            SectionCard("Dividir en subredes") {
-                InputField(sub, { sub = it.filter(Char::isDigit).take(3) }, "Nuevo prefijo", numeric = true)
+            SectionCard(t("Dividir en subredes", "Split into subnets")) {
+                InputField(sub, { sub = it.filter(Char::isDigit).take(3) }, t("Nuevo prefijo", "New prefix"), numeric = true)
                 val p = sub.toIntOrNull()
                 if (p != null) {
                     when (val r = Ipv6Parser.split(n, p, 256)) {
                         is ParseResult.Error -> Hint(r.message)
                         is ParseResult.Ok -> {
                             val (count, list) = r.value
-                            Hint("${formatBig(count)} subredes /$p" + if (count > java.math.BigInteger.valueOf(list.size.toLong())) " (se muestran las primeras ${list.size})" else "")
+                            Hint(t("${formatBig(count)} subredes /$p", "${formatBig(count)} /$p subnets") + if (count > java.math.BigInteger.valueOf(list.size.toLong())) t(" (se muestran las primeras ${list.size})", " (showing the first ${list.size})") else "")
                             list.forEachIndexed { i, s -> ResultRow("#${i + 1}", s.cidr()) }
                         }
                     }
                 }
             }
         }
-        Hint("Prefijos habituales: /48 para un sitio, /56 para un hogar, /64 para cada LAN, /127 para enlaces punto a punto.")
+        Hint(t("Prefijos habituales: /48 para un sitio, /56 para un hogar, /64 para cada LAN, /127 para enlaces punto a punto.", "Common prefixes: /48 for a site, /56 for a home, /64 for each LAN, /127 for point-to-point links."))
     }
 }

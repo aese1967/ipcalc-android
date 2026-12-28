@@ -1,5 +1,7 @@
 package com.aese.ipcalc.desktop.l2
 
+import com.aese.ipcalc.core.t
+
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.LockSupport
 
@@ -14,7 +16,7 @@ class L2Scanner(
 ) : AutoCloseable {
 
     private val myMac: ByteArray = Frames.macBytes(
-        device.mac ?: throw PcapException("No se pudo leer la dirección MAC de la tarjeta \"${device.description}\"")
+        device.mac ?: throw PcapException(t("No se pudo leer la dirección MAC de la tarjeta \"${device.description}\"", "Could not read the MAC address of the adapter \"${device.description}\""))
     )
     private val myMacText = Frames.mac(myMac, 0)
     private val myIp: Int = device.ipv4?.let { Frames.parseIp4(it) } ?: 0

@@ -13,9 +13,9 @@ object Subnetting {
 
     /** Divide [parent] en subredes de tamaño [newPrefix]. Devuelve como máximo [limit] filas. */
     fun split(parent: Ipv4Network, newPrefix: Int, limit: Int = 1024): ParseResult<SplitResult> {
-        if (newPrefix !in 0..32) return ParseResult.Error("El nuevo prefijo debe estar entre 0 y 32")
+        if (newPrefix !in 0..32) return ParseResult.Error(t("El nuevo prefijo debe estar entre 0 y 32", "The new prefix must be between 0 and 32"))
         if (newPrefix < parent.prefix) {
-            return ParseResult.Error("El nuevo prefijo (/$newPrefix) debe ser mayor o igual que /${parent.prefix}. Para agrupar usa superred.")
+            return ParseResult.Error(t("El nuevo prefijo (/$newPrefix) debe ser mayor o igual que /${parent.prefix}. Para agrupar usa superred.", "The new prefix (/$newPrefix) must be greater than or equal to /${parent.prefix}. To aggregate use supernet."))
         }
         val count = 1L shl (newPrefix - parent.prefix)
         val size = 1L shl (32 - newPrefix)
@@ -87,7 +87,7 @@ object Vlsm {
      * así cada bloque queda alineado a su tamaño.
      */
     fun plan(base: Ipv4Network, requests: List<Request>): ParseResult<Plan> {
-        if (requests.isEmpty()) return ParseResult.Error("Añade al menos una subred")
+        if (requests.isEmpty()) return ParseResult.Error(t("Añade al menos una subred", "Add at least one subnet"))
         val baseNet = Ipv4Network(base.network, base.prefix)
         val sorted = requests.withIndex().sortedWith(
             compareByDescending<IndexedValue<Request>> { it.value.hosts }.thenBy { it.index }
@@ -97,15 +97,15 @@ object Vlsm {
         val result = mutableListOf<Allocation>()
         for ((_, req) in sorted) {
             val p = Subnetting.prefixForHosts(req.hosts)
-                ?: return ParseResult.Error("\"${req.name}\": número de hosts no válido")
+                ?: return ParseResult.Error(t("\"${req.name}\": número de hosts no válido", "\"${req.name}\": invalid number of hosts"))
             if (p < baseNet.prefix) {
-                return ParseResult.Error("\"${req.name}\" necesita /$p, que no cabe en ${baseNet.cidr()}")
+                return ParseResult.Error(t("\"${req.name}\" necesita /$p, que no cabe en ${baseNet.cidr()}", "\"${req.name}\" needs /$p, which does not fit in ${baseNet.cidr()}"))
             }
             val size = 1L shl (32 - p)
             // alinear (por seguridad; con orden descendente ya lo está)
             val aligned = (cursor + size - 1) / size * size
             if (aligned + size - 1 > end) {
-                return ParseResult.Error("No queda espacio para \"${req.name}\" (${req.hosts} hosts) en ${baseNet.cidr()}")
+                return ParseResult.Error(t("No queda espacio para \"${req.name}\" (${req.hosts} hosts) en ${baseNet.cidr()}", "No room left for \"${req.name}\" (${req.hosts} hosts) in ${baseNet.cidr()}"))
             }
             result += Allocation(req.name, req.hosts, Ipv4Network(aligned, p))
             cursor = aligned + size

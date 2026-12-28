@@ -1,5 +1,7 @@
 package com.aese.ipcalc.scan
 
+import com.aese.ipcalc.core.t
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -70,11 +72,11 @@ class NetworkController(private val platform: Platform, private val viewModelSco
             }
         }
         if (sweep && range == null) {
-            scanError = "No hay red IPv4 activa. Conéctate a una Wi-Fi o indica un rango."
+            scanError = t("No hay red IPv4 activa. Conéctate a una Wi-Fi o indica un rango.", "No active IPv4 network. Connect to a network or enter a range.")
             return
         }
         if (sweep && range != null && range.totalAddresses > LanScanner.MAX_HOSTS) {
-            scanError = "El rango es demasiado grande (máx. /20, ${LanScanner.MAX_HOSTS} direcciones)"
+            scanError = t("El rango es demasiado grande (máx. /20, ${LanScanner.MAX_HOSTS} direcciones)", "The range is too large (max. /20, ${LanScanner.MAX_HOSTS} addresses)")
             return
         }
         devices.clear()
@@ -85,19 +87,19 @@ class NetworkController(private val platform: Platform, private val viewModelSco
             try {
                 localNet?.let { n ->
                     val self = Ipv4.format(n.address)
-                    devices[self] = Device(self, 0.0, "Este dispositivo", sources = setOf("Local"), isSelf = true)
+                    devices[self] = Device(self, 0.0, t("Este dispositivo", "This device"), sources = setOf("Local"), isSelf = true)
                 }
                 if (discovery) {
-                    scanPhase = "Escuchando anuncios multicast (mDNS, UPnP, WS-Discovery, NetBIOS)…"
+                    scanPhase = t("Escuchando anuncios multicast (mDNS, UPnP, WS-Discovery, NetBIOS)…", "Listening for multicast announcements (mDNS, UPnP, WS-Discovery, NetBIOS)…")
                     runDiscovery(localNet)
                 }
                 if (sweep && range != null) {
-                    scanPhase = "Barriendo ${range.cidr()}…"
+                    scanPhase = t("Barriendo ${range.cidr()}…", "Sweeping ${range.cidr()}…")
                     LanScanner.sweep(range, timeoutMs, onProgress = { d, t ->
                         scanProgress = d.toFloat() / t
                     }) { dev -> withMain { addDevice(dev) } }
                 }
-                scanPhase = "Obteniendo nombres y MAC…"
+                scanPhase = t("Obteniendo nombres y MAC…", "Getting names and MACs…")
                 if (sweep && range != null) {
                     // Equipos que no responden a ping pero sí a ARP (muy útil en Windows/PC)
                     val arp = withContext(Dispatchers.IO) { HostProbe.arpTable() }
@@ -111,9 +113,9 @@ class NetworkController(private val platform: Platform, private val viewModelSco
                     }
                 }
                 LanScanner.enrich(devices.values.filter { !it.isSelf }) { d -> withMain { devices[d.ip] = d } }
-                scanPhase = "Completado: ${devices.size} equipos"
+                scanPhase = t("Completado: ${devices.size} equipos", "Done: ${devices.size} devices")
             } catch (e: kotlinx.coroutines.CancellationException) {
-                scanPhase = "Detenido (${devices.size} equipos)"
+                scanPhase = t("Detenido (${devices.size} equipos)", "Stopped (${devices.size} devices)")
                 throw e
             } catch (e: Exception) {
                 scanError = e.message ?: e.toString()
@@ -176,7 +178,7 @@ class NetworkController(private val platform: Platform, private val viewModelSco
         openPorts.clear()
         portRunning = true
         portProgress = 0f
-        portStatus = "Escaneando ${ports.size} puertos en $host…"
+        portStatus = t("Escaneando ${ports.size} puertos en $host…", "Scanning ${ports.size} ports on $host…")
         portJob = viewModelScope.launch {
             try {
                 PortScanner.scan(host.trim(), ports, timeoutMs, onProgress = { d, t ->
@@ -187,9 +189,9 @@ class NetworkController(private val platform: Platform, private val viewModelSco
                         openPorts.sortBy { it.port }
                     }
                 }
-                portStatus = "Completado: ${openPorts.size} abiertos de ${ports.size}"
+                portStatus = t("Completado: ${openPorts.size} abiertos de ${ports.size}", "Done: ${openPorts.size} open out of ${ports.size}")
             } catch (e: kotlinx.coroutines.CancellationException) {
-                portStatus = "Detenido"
+                portStatus = t("Detenido", "Stopped")
                 throw e
             } catch (e: Exception) {
                 portStatus = "Error: ${e.message}"

@@ -1,5 +1,7 @@
 package com.aese.ipcalc.ui
 
+import com.aese.ipcalc.core.t
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,7 +48,7 @@ fun ToolsScreen(vm: NetworkController, presetHost: String?, onPresetConsumed: ()
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf("Puertos", "Ping", "IPs por defecto").forEachIndexed { i, label ->
+            listOf(t("Puertos", "Ports"), "Ping", t("IPs por defecto", "Default IPs")).forEachIndexed { i, label ->
                 SegmentedButton(
                     selected = mode == i, onClick = { mode = i },
                     shape = SegmentedButtonDefaults.itemShape(i, 3),
@@ -67,49 +69,49 @@ private fun PortTool(vm: NetworkController, host: String, onHost: (String) -> Un
     var custom by rememberSaveable { mutableStateOf("1-1024") }
     var timeout by rememberSaveable { mutableStateOf("600") }
 
-    InputField(host, onHost, "Host o IP")
+    InputField(host, onHost, t("Host o IP", "Host or IP"))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(preset == 0, { preset = 0 }, label = { Text("Comunes (${Services.common.size})") })
+        FilterChip(preset == 0, { preset = 0 }, label = { Text(t("Comunes (${Services.common.size})", "Common (${Services.common.size})")) })
         FilterChip(preset == 1, { preset = 1 }, label = { Text("1-1024") })
-        FilterChip(preset == 2, { preset = 2 }, label = { Text("Personalizado") })
+        FilterChip(preset == 2, { preset = 2 }, label = { Text(t("Personalizado", "Custom")) })
     }
-    if (preset == 2) InputField(custom, { custom = it }, "Puertos", placeholder = "22,80,443,8000-8100")
-    InputField(timeout, { timeout = it.filter(Char::isDigit).take(5) }, "Tiempo de espera (ms)", numeric = true)
+    if (preset == 2) InputField(custom, { custom = it }, t("Puertos", "Ports"), placeholder = "22,80,443,8000-8100")
+    InputField(timeout, { timeout = it.filter(Char::isDigit).take(5) }, t("Tiempo de espera (ms)", "Timeout (ms)"), numeric = true)
 
     val ports = when (preset) {
         0 -> Services.common
         1 -> (1..1024).toList()
         else -> Services.parseList(custom)
     }
-    if (ports == null) Text("Lista de puertos no válida", color = MaterialTheme.colorScheme.error)
+    if (ports == null) Text(t("Lista de puertos no válida", "Invalid port list"), color = MaterialTheme.colorScheme.error)
 
     if (vm.portRunning) {
-        OutlinedButton(onClick = { vm.stopPorts() }) { Text("Detener") }
+        OutlinedButton(onClick = { vm.stopPorts() }) { Text(t("Detener", "Stop")) }
         LinearProgressIndicator(progress = { vm.portProgress }, modifier = Modifier.fillMaxWidth())
     } else {
         Button(
             onClick = { ports?.let { vm.scanPorts(host, it, timeout.toIntOrNull()?.coerceIn(100, 10000) ?: 600) } },
             enabled = ports != null && host.isNotBlank(),
-        ) { Text("Escanear puertos") }
+        ) { Text(t("Escanear puertos", "Scan ports")) }
     }
     if (vm.portStatus.isNotEmpty()) Hint(vm.portStatus)
     if (vm.openPorts.isNotEmpty()) {
-        SectionCard("Puertos abiertos") {
+        SectionCard(t("Puertos abiertos", "Open ports")) {
             vm.openPorts.forEach { r ->
                 ResultRow("${r.port}/tcp", listOf(r.service.ifEmpty { "?" }, "${r.millis} ms").joinToString(" · "))
             }
         }
     }
-    Hint("Solo se prueban puertos TCP. Escanea únicamente equipos y redes que te pertenezcan o que tengas permiso para revisar.")
+    Hint(t("Solo se prueban puertos TCP. Escanea únicamente equipos y redes que te pertenezcan o que tengas permiso para revisar.", "Only TCP ports are tested. Scan only devices and networks you own or have permission to check."))
 }
 
 @Composable
 private fun PingTool(vm: NetworkController, host: String, onHost: (String) -> Unit) {
     var count by rememberSaveable { mutableStateOf("4") }
-    InputField(host, onHost, "Host o IP")
-    InputField(count, { count = it.filter(Char::isDigit).take(3) }, "Número de paquetes", numeric = true)
+    InputField(host, onHost, t("Host o IP", "Host or IP"))
+    InputField(count, { count = it.filter(Char::isDigit).take(3) }, t("Número de paquetes", "Number of packets"), numeric = true)
     if (vm.pingRunning) {
-        OutlinedButton(onClick = { vm.stopPing() }) { Text("Detener") }
+        OutlinedButton(onClick = { vm.stopPing() }) { Text(t("Detener", "Stop")) }
     } else {
         Button(onClick = { vm.ping(host, count.toIntOrNull()?.coerceIn(1, 100) ?: 4) }, enabled = host.isNotBlank()) {
             Text("Ping")
@@ -126,23 +128,23 @@ private fun PingTool(vm: NetworkController, host: String, onHost: (String) -> Un
 private fun DefaultIpsTool(vm: NetworkController, onPick: (String) -> Unit) {
     var timeout by rememberSaveable { mutableStateOf("800") }
     Hint(
-        "Prueba direcciones de fábrica típicas de routers, cámaras y equipos. Si el equipo está en otra red, " +
-            "solo responderá si tu router sabe llegar a ella; para equipos recién conectados lo más eficaz es " +
-            "la opción Multicast del escáner o poner una IP estática en el móvil dentro de ese rango."
+        t("Prueba direcciones de fábrica típicas de routers, cámaras y equipos. Si el equipo está en otra red, ", "Tries typical factory addresses of routers, cameras and devices. If the device is on another network, ") +
+            t("solo responderá si tu router sabe llegar a ella; para equipos recién conectados lo más eficaz es ", "it will only answer if your router can reach it; for newly connected devices the most effective option is ") +
+            t("la opción Multicast del escáner o poner una IP estática en el móvil dentro de ese rango.", "the scanner's Multicast option or a static IP in that range on your device.")
     )
-    InputField(timeout, { timeout = it.filter(Char::isDigit).take(5) }, "Tiempo de espera (ms)", numeric = true)
+    InputField(timeout, { timeout = it.filter(Char::isDigit).take(5) }, t("Tiempo de espera (ms)", "Timeout (ms)"), numeric = true)
     if (vm.defaultRunning) {
-        OutlinedButton(onClick = { vm.stopDefaults() }) { Text("Detener") }
+        OutlinedButton(onClick = { vm.stopDefaults() }) { Text(t("Detener", "Stop")) }
         LinearProgressIndicator(
             progress = { vm.defaultResults.size.toFloat() / Discovery.defaultIps.size },
             modifier = Modifier.fillMaxWidth(),
         )
     } else {
-        Button(onClick = { vm.probeDefaults(timeout.toIntOrNull()?.coerceIn(100, 10000) ?: 800) }) { Text("Probar todas") }
+        Button(onClick = { vm.probeDefaults(timeout.toIntOrNull()?.coerceIn(100, 10000) ?: 800) }) { Text(t("Probar todas", "Try all")) }
     }
     val found = Discovery.defaultIps.filter { vm.defaultResults[it.first] != null }
     if (found.isNotEmpty()) {
-        SectionCard("Responden (toca para ver puertos)") {
+        SectionCard(t("Responden (toca para ver puertos)", "Responding (tap to see ports)")) {
             found.forEach { (ip, label) ->
                 androidx.compose.material3.TextButton(onClick = { onPick(ip) }) {
                     Column(Modifier.fillMaxWidth()) {
@@ -153,12 +155,12 @@ private fun DefaultIpsTool(vm: NetworkController, onPick: (String) -> Unit) {
             }
         }
     }
-    SectionCard("Lista de direcciones") {
+    SectionCard(t("Lista de direcciones", "Address list")) {
         Discovery.defaultIps.forEach { (ip, label) ->
             val state = when {
                 !vm.defaultResults.containsKey(ip) -> "—"
-                vm.defaultResults[ip] != null -> "responde"
-                else -> "sin respuesta"
+                vm.defaultResults[ip] != null -> t("responde", "responds")
+                else -> t("sin respuesta", "no response")
             }
             ResultRow("$ip\n$label", state, mono = false)
         }
